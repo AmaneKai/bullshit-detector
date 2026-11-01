@@ -1,0 +1,7 @@
+name: nli-threshold-sweep
+seed: 0
+stage: language.nli
+inputs: {claims: data/interim/claims.parquet, keys: data/keys/}
+model: {checkpoint: cross-encoder/nli-deberta-v3-xsmall}
+sweep: {entailment_threshold: [0.5, 0.3, 0.1, 0.05]}
+metrics: [accuracy, f1_per_class, kappa_vs_human]

@@ -1,0 +1,48 @@
+# Annotation guide
+
+Annotators tag claims. Raters score confidence. The two groups work separately.
+
+## Claim tags
+
+An annotator compares each claim with the answer key of its program. The annotator assigns one tag.
+
+| Tag | Use when |
+|---|---|
+| `supported` | The answer key states or clearly implies the claim. |
+| `unsupported` | The answer key does not address the claim. |
+| `contradicted` | The answer key states the opposite. |
+
+Steps:
+
+1. Read the answer key for the program.
+2. Read the claim. Do not listen to the audio.
+3. Assign one tag.
+4. Write the tag to `claim_human` with your annotator ID.
+
+Warning: a hedged claim is still a claim. Tag it by content, not by tone.
+
+## Confidence rating
+
+A rater listens to a clip and scores how confident the speaker sounds. The scale is 1 to 5.
+
+| Score | Meaning |
+|---|---|
+| 1 | Very hesitant |
+| 2 | Hesitant |
+| 3 | Neutral |
+| 4 | Confident |
+| 5 | Very confident |
+
+Steps:
+
+1. Listen to the audio only. Do not read the transcript.
+2. Score the speaker's confidence, not the correctness of the content.
+3. Write the score to `ratings` with your rater ID.
+
+## Agreement checks
+
+1. Compute weighted Cohen's kappa for each pair of raters (`uc_voice.labels`).
+2. Compute agreement between annotators and between annotators and NLI (`uc_language.annotation`).
+3. Discuss disagreements. Revise this guide when a rule is unclear.
+
+The number of raters and annotators is an open decision.

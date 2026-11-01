@@ -1,0 +1,23 @@
+[project]
+name = "uc-language"
+version = "0.1.0"
+description = "unsupported-confidence: language package."
+requires-python = ">=3.12"
+dependencies = [
+    "uc-core",
+    "faster-whisper",
+    "torch",
+    "transformers",
+    "sentence-transformers",
+    "typer",
+]
+
+[project.scripts]
+uc-language = "uc_language.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+uc-core = { workspace = true }

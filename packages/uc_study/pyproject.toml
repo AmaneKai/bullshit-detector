@@ -1,0 +1,20 @@
+[project]
+name = "uc-study"
+version = "0.1.0"
+description = "unsupported-confidence: study package."
+requires-python = ">=3.12"
+dependencies = [
+    "uc-core",
+    "matplotlib",
+    "typer",
+]
+
+[project.scripts]
+uc-study = "uc_study.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+uc-core = { workspace = true }
