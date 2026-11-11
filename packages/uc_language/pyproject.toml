@@ -9,6 +9,11 @@ dependencies = [
     "torch",
     "transformers",
     "sentence-transformers",
+    "numpy",
+    "pandas",
+    "pydantic",
+    "pyyaml",
+    "scikit-learn",
     "typer",
 ]
 

@@ -1,5 +1,3 @@
-"""Command line interface of `uc_voice`."""
-
 from __future__ import annotations
 
 import typer
@@ -11,11 +9,10 @@ MODULES = ["preprocess", "acoustic", "emotion", "speaker_norm", "aggregate", "la
 
 @app.callback()
 def main() -> None:
-    """Run one stage of this package."""
+    pass
 
 
-@app.command("modules")
+@app.command("modules", help="Print the modules of this package.")
 def list_modules() -> None:
-    """Print the modules of this package. Each module will get its own command."""
     for module in MODULES:
         typer.echo(module)

@@ -1,5 +1,3 @@
-"""Seed and run-metadata helpers. Every run records its config, seed, code version and metrics."""
-
 from __future__ import annotations
 
 import json
@@ -14,13 +12,11 @@ import numpy as np
 
 
 def set_seed(seed: int) -> None:
-    """Set the Python and NumPy seeds. Packages with torch set the torch seed themselves."""
     random.seed(seed)
     np.random.seed(seed)
 
 
 def git_revision(cwd: Path | None = None) -> str:
-    """Return the current commit hash with a `-dirty` suffix, or `unknown`. Read-only git."""
     try:
         rev = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True, check=True
@@ -34,7 +30,6 @@ def git_revision(cwd: Path | None = None) -> str:
 
 
 def environment_text() -> str:
-    """Return Python, platform and installed package versions as text."""
     lines = [f"python {sys.version.split()[0]}", f"platform {platform.platform()}"]
     dists = sorted(metadata.distributions(), key=lambda d: (d.metadata["Name"] or "").lower())
     lines += [f"{d.metadata['Name']}=={d.version}" for d in dists]

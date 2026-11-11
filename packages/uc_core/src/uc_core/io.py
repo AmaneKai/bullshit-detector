@@ -1,5 +1,3 @@
-"""Read and write typed tables as Parquet or CSV. The file suffix selects the format."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,7 +8,6 @@ from uc_core.schemas import TABLES
 
 
 def validate_table(df: pd.DataFrame, table: str) -> pd.DataFrame:
-    """Check every row against the schema of `table`. Raise `ValueError` on the first bad row."""
     model = TABLES[table]
     missing = [
         name
@@ -28,7 +25,6 @@ def validate_table(df: pd.DataFrame, table: str) -> pd.DataFrame:
 
 
 def write_table(df: pd.DataFrame, path: Path | str, table: str | None = None) -> Path:
-    """Write `df` to `path`. Validate first when `table` is given."""
     path = Path(path)
     if table is not None:
         validate_table(df, table)
@@ -43,7 +39,6 @@ def write_table(df: pd.DataFrame, path: Path | str, table: str | None = None) ->
 
 
 def read_table(path: Path | str, table: str | None = None) -> pd.DataFrame:
-    """Read a table from `path`. Validate after reading when `table` is given."""
     path = Path(path)
     if path.suffix == ".parquet":
         df = pd.read_parquet(path)

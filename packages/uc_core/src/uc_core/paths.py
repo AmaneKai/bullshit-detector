@@ -1,5 +1,3 @@
-"""Path helpers for `data/`, `models/` and `experiments/`. One config defines every location."""
-
 from __future__ import annotations
 
 import os
@@ -9,7 +7,6 @@ from uc_core.config import ProjectConfig
 
 
 def repo_root() -> Path:
-    """Return the repository root. `UC_ROOT` overrides the search from the current directory."""
     env = os.environ.get("UC_ROOT")
     if env:
         return Path(env).resolve()
@@ -58,5 +55,4 @@ def labels_dir() -> Path:
 
 
 def table_path(name: str, *, directory: Path | None = None, suffix: str = ".parquet") -> Path:
-    """Return the default path of a table, for example `data/interim/claims.parquet`."""
     return (directory or interim_dir()) / f"{name}{suffix}"

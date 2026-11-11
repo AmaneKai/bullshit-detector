@@ -1,5 +1,3 @@
-"""Command line interface of `uc_study`: run experiments and compare runs."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,16 +12,14 @@ app = typer.Typer(
 )
 
 
-@app.command("run")
+@app.command("run", help="Run the stage named in CONFIG and write experiments/<date>-<name>/.")
 def run(
     config: Path, no_exec: bool = typer.Option(False, help="Record the run but skip the stage.")
 ):
-    """Run the stage named in CONFIG and write experiments/<date>-<name>/."""
     run_dir = run_experiment(config, execute=not no_exec)
     typer.echo(f"wrote {run_dir}")
 
 
-@app.command("report")
+@app.command("report", help="Compare the metrics of every run folder in EXPERIMENTS.")
 def report(experiments: Path) -> None:
-    """Compare the metrics of every run folder in EXPERIMENTS."""
     typer.echo(collect_metrics(experiments).to_string(index=False))

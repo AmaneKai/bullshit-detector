@@ -58,3 +58,58 @@ Each table has one row per item. Claim labels are `supported`, `unsupported` and
 
 Each stage runs alone from the command line. A researcher can replace or skip any stage.
 Packages never import each other. The runner `uc_study.run` calls stages through their CLI.
+
+## Language branch rules
+
+### Answer key
+
+One YAML file per program: `data/keys/<program_id>.yaml`. The file name equals `program_id`.
+
+```yaml
+program_id: prog-max
+facts:
+  - It goes through the list once.
+  - It returns the biggest number.
+not_in_code:
+  - It does not use a hash map.
+```
+
+`facts` must hold at least one non-blank line. `not_in_code` is optional.
+
+### Claims
+
+1. A word that ends in `.`, `!` or `?` closes a sentence.
+2. The splitter removes fillers (um, uh, hmm, er) from each sentence.
+3. A sentence is a claim when it has at least 4 words and is not a question.
+4. A sentence is not a claim when it only admits ignorance ("I do not know"), only fills time ("okay so"), or starts with "let me think".
+5. A claim keeps the start and end time of its words.
+
+This is a first rule-based version. The annotators and experiment E1 check it.
+
+### Claim label
+
+NLI scores each claim against each key fact. The label comes from two thresholds.
+
+1. `supported`: some fact has `p_entail` at or above the entailment threshold.
+2. `contradicted`: no fact supports the claim, and some fact has `p_contra` at or above the contradiction threshold.
+3. `unsupported`: every other claim.
+
+Both thresholds start at 0.5. Experiment E1 sets the final values on human-tagged claims.
+`unsupported` means that the key does not entail the claim. It does not mean that the claim is false.
+
+### Unsupported Level
+
+The Unsupported Level of a clip is the number of claims not labelled `supported`, divided by the number of claims.
+A clip with no claims has no Unsupported Level and gets no row.
+
+### Comparison with humans
+
+`uc_language.annotation.compare_to_human` reports accuracy, kappa and F1 per label.
+It also reports the same scores for supported against not supported.
+`false_unsupported_rate` is the share of human-supported claims that NLI did not support.
+
+### Voice features
+
+`uc_voice.acoustic` uses the audio only. It does not read the transcript.
+It extracts the pause count, the longest pause, the response latency, the speech time and the pitch spread.
+MFCC, energy, speech rate and the emotion values are not built yet.

@@ -3,15 +3,33 @@ import math
 import pandas as pd
 import pytest
 from uc_core.io import read_table, write_table
-from uc_core.metrics import f1_per_class, mae, pearson_r, r2, weighted_kappa
+from uc_core.metrics import (
+    accuracy,
+    cohen_kappa,
+    f1_per_class,
+    mae,
+    pearson_r,
+    r2,
+    safe_auc,
+    weighted_kappa,
+)
 from uc_core.schemas import TABLES
 
 
 def test_all_contract_tables_exist() -> None:
     assert set(TABLES) == {
-        "clips", "words", "claims", "claim_nli", "claim_human", "unsupported",
-        "windows", "clip_features", "ratings", "confidence", "scores",
-    }  # fmt: skip
+        "clips",
+        "words",
+        "claims",
+        "claim_nli",
+        "claim_human",
+        "unsupported",
+        "windows",
+        "clip_features",
+        "ratings",
+        "confidence",
+        "scores",
+    }
 
 
 def test_round_trip_csv_and_parquet(tmp_path) -> None:
@@ -40,3 +58,23 @@ def test_metrics() -> None:
     assert weighted_kappa([1, 2, 3, 4], [1, 2, 3, 4]) == 1.0
     f1 = f1_per_class(["a", "b"], ["a", "a"], ["a", "b"])
     assert f1["b"] == 0.0 and f1["a"] > 0
+
+
+def test_accuracy_and_nominal_kappa() -> None:
+    labels = ["supported", "unsupported", "contradicted", "supported"]
+    assert accuracy(labels, labels) == 1.0
+    assert cohen_kappa(labels, labels) == 1.0
+    assert accuracy(["a", "b"], ["a", "a"]) == 0.5
+
+
+def test_auc_is_one_for_a_perfect_ranking() -> None:
+    assert safe_auc([True, True, False, False], [0.9, 0.8, 0.2, 0.1]) == 1.0
+
+
+def test_auc_is_nan_when_one_class_is_present() -> None:
+    assert math.isnan(safe_auc([True, True], [0.4, 0.6]))
+
+
+def test_auc_rejects_mismatched_lengths() -> None:
+    with pytest.raises(ValueError):
+        safe_auc([True, False], [0.5])

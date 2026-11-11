@@ -1,5 +1,3 @@
-"""Cross-package rule: packages import only `uc_core`, never each other."""
-
 import re
 from pathlib import Path
 

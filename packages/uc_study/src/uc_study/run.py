@@ -1,5 +1,3 @@
-"""Read a config. Run stages. Write `experiments/<run_id>/`."""
-
 from __future__ import annotations
 
 import shutil
@@ -21,16 +19,11 @@ def load_config(path: Path) -> dict:
 
 
 def stage_command(stage: str, config_path: Path, out_dir: Path) -> list[str]:
-    """Map a stage such as `language.nli` to the CLI command of its package."""
     package, _, module = stage.partition(".")
     return [f"uc-{package}", module, "--config", str(config_path), "--out", str(out_dir)]
 
 
 def run_experiment(config_path: Path, *, execute: bool = True) -> Path:
-    """Create the run folder and record the config, seed, code version and environment.
-
-    The runner calls the stage through its package CLI. It records the exit code in `metrics.json`.
-    """
     config = load_config(config_path)
     set_seed(int(config["seed"]))
     run_dir = paths.experiments_dir() / f"{date.today().isoformat()}-{config['name']}"

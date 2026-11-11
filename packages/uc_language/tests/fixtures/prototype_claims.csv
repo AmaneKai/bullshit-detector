@@ -1,0 +1,13 @@
+claim_id,text,label
+conf_sup_1,"That is the stop value. As soon as it sees 99999 it breaks out of the loop, so anything after it is not included in the average.",supported
+conf_sup_2,It ends the loop at the sentinel 99999. The days after that are ignored and never counted.,supported
+conf_sup_3,"It is a sentinel. When the value is 99999 the loop stops, and the later values do not count.",supported
+conf_uns_1,That line skips the 99999 entries and carries on with the next day.,unsupported
+conf_uns_2,"It removes the bad readings, so 99999 is thrown away and the loop keeps going with the rest of the days.",unsupported
+conf_uns_3,"It checks for the largest value, and the loop restarts from the first day when it finds it.",unsupported
+uns_sup_1,"I think it is a stopping value? It probably ends the loop when it hits 99999, but I am not totally sure.",supported
+uns_sup_2,Maybe it stops reading at 99999? I guess the later days are ignored. Not sure.,supported
+uns_sup_3,"I think the loop ends there, probably, so the rest are not counted, I guess.",supported
+uns_uns_1,"I am not sure, maybe it checks for bad data? I guess it throws it away?",unsupported
+uns_uns_2,"I think it, maybe resets the total? I do not really remember.",unsupported
+uns_uns_3,"It might be, like, an error check? I guess. I am not sure what it does.",unsupported

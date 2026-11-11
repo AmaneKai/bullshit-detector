@@ -1,5 +1,3 @@
-"""Typed schemas for every table in the pipeline. `clip_id` joins the tables."""
-
 from __future__ import annotations
 
 from typing import Literal
@@ -7,18 +5,17 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 ClaimLabel = Literal["supported", "unsupported", "contradicted"]
-CLAIM_LABELS: tuple[str, ...] = ("supported", "unsupported", "contradicted")
+SUPPORTED: ClaimLabel = "supported"
+UNSUPPORTED: ClaimLabel = "unsupported"
+CONTRADICTED: ClaimLabel = "contradicted"
+CLAIM_LABELS: tuple[ClaimLabel, ...] = (SUPPORTED, UNSUPPORTED, CONTRADICTED)
 
 
 class Row(BaseModel):
-    """Base class for one table row. Extra columns are rejected."""
-
     model_config = ConfigDict(extra="forbid")
 
 
 class FeatureRow(BaseModel):
-    """Base class for tables with feature columns. Extra columns are allowed."""
-
     model_config = ConfigDict(extra="allow")
 
 

@@ -47,8 +47,12 @@ Write `type: short message`. The types are `feat`, `fix`, `docs`, `test`, `chore
 
 1. Packages import only `uc_core`. They never import each other.
 2. Write type hints everywhere.
-3. Mark tests that load models with `@pytest.mark.slow`.
+3. Mark tests that load models with `@pytest.mark.slow`. Run them with `uv run pytest -m slow`.
 4. Review the `.py` file of a notebook, not the `.ipynb` file. Pair notebooks with `jupytext`.
+5. Write code that explains itself. Choose names that state the job. Write no comments and no docstrings.
+6. Nest control flow at most 3 levels deep. Extract a function when a block grows deeper.
+7. Write each rule once (DRY). Put shared constants in `uc_core` or in the package `config.py`.
+8. Record the reason for a rule in `docs/`, not in the code. `tests/test_style.py` checks rules 5 and 6.
 
 ## Data rules
 

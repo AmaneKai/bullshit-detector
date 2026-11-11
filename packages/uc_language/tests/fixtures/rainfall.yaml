@@ -1,0 +1,4 @@
+program_id: rainfall
+facts:
+  - It stops reading when the sentinel value 99999 appears.
+  - The later values are ignored and are not counted.

@@ -1,0 +1,17 @@
+from __future__ import annotations
+
+WHISPER_MODEL = "base.en"
+WHISPER_COMPUTE_TYPE = "int8"
+WHISPER_BEAM_SIZE = 5
+WHISPER_LANGUAGE = "en"
+FILLER_PROMPT = "Um, uh, I think, hmm, maybe it is, you know, uh, I guess."
+
+NLI_MODEL = "cross-encoder/nli-deberta-v3-xsmall"
+ENTAILMENT_LABEL = "entailment"
+NEUTRAL_LABEL = "neutral"
+CONTRADICTION_LABEL = "contradiction"
+
+ENTAILMENT_THRESHOLD = 0.5
+CONTRADICTION_THRESHOLD = 0.5
+
+MIN_CLAIM_WORDS = 4
