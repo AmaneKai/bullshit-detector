@@ -80,7 +80,7 @@ not_in_code:
 
 1. A word that ends in `.`, `!` or `?` closes a sentence.
 2. The splitter removes fillers (um, uh, hmm, er) from each sentence.
-3. A sentence is a claim when it has at least 4 words and is not a question.
+3. A sentence is a claim when it has at least 4 words and is not a question. A sentence that ends in `?` is a question only when it starts with a question word such as "what", "is" or "does". Whisper puts `?` on hesitant statements, and those stay claims.
 4. A sentence is not a claim when it only admits ignorance ("I do not know"), only fills time ("okay so"), or starts with "let me think".
 5. A claim keeps the start and end time of its words.
 

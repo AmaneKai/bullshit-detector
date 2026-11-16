@@ -9,6 +9,38 @@ from uc_language import config
 from uc_language.text import strip_fillers, tokenize_words
 
 SENTENCE_END = re.compile(r"[.!?]['\")\]]*$")
+QUESTION_WORDS = (
+    "what",
+    "why",
+    "how",
+    "when",
+    "where",
+    "who",
+    "which",
+    "is",
+    "are",
+    "am",
+    "was",
+    "were",
+    "do",
+    "does",
+    "did",
+    "can",
+    "could",
+    "should",
+    "would",
+    "will",
+    "has",
+    "have",
+    "had",
+    "isn't",
+    "aren't",
+    "doesn't",
+    "don't",
+    "didn't",
+    "can't",
+)
+QUESTION_START = re.compile(rf"^(?:{'|'.join(QUESTION_WORDS)})\b", re.IGNORECASE)
 NON_CLAIM = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -20,9 +52,13 @@ NON_CLAIM = tuple(
 )
 
 
+def is_question(text: str) -> bool:
+    return text.endswith("?") and bool(QUESTION_START.match(text))
+
+
 def is_claim(text: str) -> bool:
     cleaned = strip_fillers(text)
-    if cleaned.endswith("?"):
+    if is_question(cleaned):
         return False
     if len(tokenize_words(cleaned)) < config.MIN_CLAIM_WORDS:
         return False

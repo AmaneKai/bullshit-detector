@@ -25,6 +25,23 @@ def test_questions_admissions_and_short_phrases_are_skipped() -> None:
     assert not is_claim("It loops.")
 
 
+def test_real_questions_are_skipped() -> None:
+    assert not is_claim("What does the tilde do?")
+    assert not is_claim("Is that an array?")
+    assert not is_claim("Doesn't it use a loop?")
+
+
+def test_statements_that_end_in_a_question_mark_are_kept() -> None:
+    assert is_claim("It shifts right by one?")
+    assert is_claim("Maybe it uses modulo?")
+    assert is_claim("So it loops eight times?")
+
+
+def test_a_hedged_claim_with_a_question_mark_reaches_the_claims_table() -> None:
+    claims = claims_from_words("c", timed("Maybe it uses modulo? Then it prints the value."))
+    assert [c.text for c in claims] == ["Maybe it uses modulo?", "Then it prints the value."]
+
+
 def test_fillers_are_removed_and_hedged_claims_are_kept() -> None:
     assert is_claim("Um, I think it stops at 99999, but I am not sure.")
     claims = claims_from_words("c", timed("Um, it stops at the sentinel value."))

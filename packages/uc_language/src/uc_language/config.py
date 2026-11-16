@@ -6,7 +6,7 @@ WHISPER_BEAM_SIZE = 5
 WHISPER_LANGUAGE = "en"
 FILLER_PROMPT = "Um, uh, I think, hmm, maybe it is, you know, uh, I guess."
 
-NLI_MODEL = "cross-encoder/nli-deberta-v3-xsmall"
+NLI_MODEL = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
 ENTAILMENT_LABEL = "entailment"
 NEUTRAL_LABEL = "neutral"
 CONTRADICTION_LABEL = "contradiction"
