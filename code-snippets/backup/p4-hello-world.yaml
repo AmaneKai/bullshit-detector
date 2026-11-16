@@ -1,0 +1,14 @@
+program_id: p4-hello-world
+facts:
+- The program prints Hello World without writing the text as a string or as letters in the code.
+- One 64-bit number stores eight characters, one in each byte. From the lowest byte they are space, H, W, d, e, l, o and r.
+- A second number holds a list of 4-bit digits. Each digit is the index of the next letter to print.
+- Each loop step removes the lowest four bits of the second number.
+- Then it keeps only the lowest three bits of what remains. This gives an index from 0 to 7.
+- It multiplies that index by 8, because each letter takes 8 bits.
+- It shifts the letters number right by that many bits, so the chosen letter lands in the lowest byte, and putchar prints it.
+- The loop ends when the second number reaches zero.
+not_in_code:
+- It does not store the text as a string.
+- It does not use an array.
+- It does not use an if statement.

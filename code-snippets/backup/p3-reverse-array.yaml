@@ -1,0 +1,10 @@
+program_id: p3-reverse-array
+facts:
+- It uses two indexes, one at the start of the array and one at the end.
+- While the left index is smaller than the right index, it swaps the two numbers.
+- It uses a temporary variable to hold one number during the swap.
+- After each swap, the left index moves right and the right index moves left.
+- It stops when the two indexes meet, so the middle number of an odd length array stays in place.
+- It changes the array in place and does not make a second array.
+not_in_code:
+- It does not sort the array.

@@ -1,0 +1,12 @@
+program_id: p1-highest-score
+facts:
+- The program stores six quiz scores in an array.
+- It starts by treating the first score as the highest score.
+- The loop starts at index 1, because index 0 is already the highest so far.
+- It replaces the highest score and its index only when a score is strictly bigger.
+- Because it needs a strictly bigger score, a tie keeps the earlier index.
+- It prints the highest score and the index where it first appears.
+not_in_code:
+- It does not sort the array.
+- It does not use recursion.
+- It does not use a second array.
