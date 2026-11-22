@@ -16,6 +16,7 @@ class PairScore:
     p_entail: float
     p_neutral: float
     p_contra: float
+    from_not_in_code: bool = False
 
     @property
     def margin(self) -> float:
@@ -54,18 +55,30 @@ class NliChecker:
         return dict(zip(self.labels, scores.tolist(), strict=True))
 
 
-def pair_scores(scorer: Scorer, claim: str, facts: Sequence[str]) -> list[PairScore]:
-    scores = []
-    for fact in facts:
-        probabilities = scorer.probabilities(fact, claim)
-        scores.append(
-            PairScore(
-                p_entail=probabilities[config.ENTAILMENT_LABEL],
-                p_neutral=probabilities[config.NEUTRAL_LABEL],
-                p_contra=probabilities[config.CONTRADICTION_LABEL],
-            )
-        )
-    return scores
+def score_pair(scorer: Scorer, premise: str, claim: str, from_not_in_code: bool) -> PairScore:
+    probabilities = scorer.probabilities(premise, claim)
+    return PairScore(
+        p_entail=probabilities[config.ENTAILMENT_LABEL],
+        p_neutral=probabilities[config.NEUTRAL_LABEL],
+        p_contra=probabilities[config.CONTRADICTION_LABEL],
+        from_not_in_code=from_not_in_code,
+    )
+
+
+def pair_scores(
+    scorer: Scorer,
+    claim: str,
+    facts: Sequence[str],
+    not_in_code: Sequence[str] = (),
+    join_facts: bool = config.JOIN_FACTS,
+) -> list[PairScore]:
+    premises = list(facts)
+    if join_facts and len(facts) > 1:
+        premises.append(" ".join(facts))
+    return [
+        *(score_pair(scorer, premise, claim, False) for premise in premises),
+        *(score_pair(scorer, fact, claim, True) for fact in not_in_code),
+    ]
 
 
 def decide(
@@ -73,13 +86,19 @@ def decide(
     scores: Sequence[PairScore],
     entailment_threshold: float = config.ENTAILMENT_THRESHOLD,
     contradiction_threshold: float = config.CONTRADICTION_THRESHOLD,
+    not_in_code_threshold: float = config.NOT_IN_CODE_THRESHOLD,
 ) -> ClaimNli:
-    if not scores:
+    key_scores = [score for score in scores if not score.from_not_in_code]
+    negative_scores = [score for score in scores if score.from_not_in_code]
+    if not key_scores:
         raise ValueError(f"claim {claim_id} has no key facts to compare with")
-    best_entail = max(scores, key=lambda score: score.p_entail)
+    best_entail = max(key_scores, key=lambda score: score.p_entail)
     best_contra = max(scores, key=lambda score: score.p_contra)
+    worst_negative = max(negative_scores, key=lambda score: score.p_contra, default=None)
     label: ClaimLabel
-    if best_entail.p_entail >= entailment_threshold:
+    if worst_negative and worst_negative.p_contra >= not_in_code_threshold:
+        label, deciding_fact = CONTRADICTED, worst_negative
+    elif best_entail.p_entail >= entailment_threshold:
         label, deciding_fact = SUPPORTED, best_entail
     elif best_contra.p_contra >= contradiction_threshold:
         label, deciding_fact = CONTRADICTED, best_contra

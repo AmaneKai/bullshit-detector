@@ -92,7 +92,9 @@ def run_nli(
         raise typer.BadParameter(f"no answer key for programs: {unknown}")
     scorer = NliChecker(cfg.get("model", {}).get("checkpoint", config.NLI_MODEL))
     scores = {
-        row.claim_id: pair_scores(scorer, row.text, keys[row.program_id].facts)
+        row.claim_id: pair_scores(
+            scorer, row.text, keys[row.program_id].facts, keys[row.program_id].not_in_code
+        )
         for row in tagged.itertuples()
     }
     metrics, tables = sweep_thresholds(scores, human, cfg["sweep"]["entailment_threshold"])

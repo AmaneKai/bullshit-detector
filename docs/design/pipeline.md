@@ -88,13 +88,18 @@ This is a first rule-based version. The annotators and experiment E1 check it.
 
 ### Claim label
 
-NLI scores each claim against each key fact. The label comes from two thresholds.
+NLI scores each claim against each key fact. It also scores the claim against all facts joined into one premise.
+The joined premise lets a compound claim match two facts at once.
+NLI also scores the claim against each `not_in_code` fact. The label comes from three thresholds.
 
-1. `supported`: some fact has `p_entail` at or above the entailment threshold.
-2. `contradicted`: no fact supports the claim, and some fact has `p_contra` at or above the contradiction threshold.
-3. `unsupported`: every other claim.
+1. `contradicted`: some `not_in_code` fact has `p_contra` at or above the `not_in_code` threshold. This rule runs first.
+2. `supported`: some fact or the joined premise has `p_entail` at or above the entailment threshold.
+3. `contradicted`: no fact supports the claim, and some fact has `p_contra` at or above the contradiction threshold.
+4. `unsupported`: every other claim.
 
-Both thresholds start at 0.5. Experiment E1 sets the final values on human-tagged claims.
+The entailment and contradiction thresholds start at 0.5. The `not_in_code` threshold starts at 0.8.
+Experiment E1 sets the final values on human-tagged claims.
+A `not_in_code` fact never supports a claim. It only vetoes support.
 `unsupported` means that the key does not entail the claim. It does not mean that the claim is false.
 
 ### Unsupported Level

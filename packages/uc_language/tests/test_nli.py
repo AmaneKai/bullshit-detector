@@ -13,7 +13,7 @@ class FakeScorer:
 
 def test_pair_scores_runs_once_per_fact() -> None:
     scorer = FakeScorer({("f1", "claim"): (0.9, 0.05, 0.05), ("f2", "claim"): (0.1, 0.8, 0.1)})
-    scores = pair_scores(scorer, "claim", ["f1", "f2"])
+    scores = pair_scores(scorer, "claim", ["f1", "f2"], join_facts=False)
     assert [s.p_entail for s in scores] == [0.9, 0.1]
 
 
@@ -44,3 +44,39 @@ def test_lower_threshold_supports_more_claims() -> None:
 def test_claim_without_facts_is_rejected() -> None:
     with pytest.raises(ValueError):
         decide("c1", [])
+
+
+def test_not_in_code_fact_overrides_support() -> None:
+    scores = [PairScore(0.9, 0.05, 0.05), PairScore(0.01, 0.04, 0.95, from_not_in_code=True)]
+    assert decide("c1", scores).label == "contradicted"
+
+
+def test_weak_not_in_code_conflict_does_not_override_support() -> None:
+    scores = [PairScore(0.9, 0.05, 0.05), PairScore(0.2, 0.2, 0.6, from_not_in_code=True)]
+    assert decide("c1", scores).label == "supported"
+
+
+def test_not_in_code_alone_cannot_support_a_claim() -> None:
+    scores = [PairScore(0.01, 0.98, 0.01), PairScore(0.95, 0.04, 0.01, from_not_in_code=True)]
+    assert decide("c1", scores).label == "unsupported"
+
+
+def test_pair_scores_adds_the_joined_key_for_compound_claims() -> None:
+    joined = "f1 f2"
+    scorer = FakeScorer(
+        {
+            ("f1", "claim"): (0.1, 0.8, 0.1),
+            ("f2", "claim"): (0.1, 0.8, 0.1),
+            (joined, "claim"): (0.9, 0.05, 0.05),
+        }
+    )
+    scores = pair_scores(scorer, "claim", ["f1", "f2"])
+    assert len(scores) == 3
+    assert decide("c1", scores).label == "supported"
+    assert len(pair_scores(scorer, "claim", ["f1", "f2"], join_facts=False)) == 2
+
+
+def test_pair_scores_marks_not_in_code_scores() -> None:
+    scorer = FakeScorer({("f1", "claim"): (0.9, 0.05, 0.05), ("n1", "claim"): (0.01, 0.04, 0.95)})
+    scores = pair_scores(scorer, "claim", ["f1"], ["n1"])
+    assert [s.from_not_in_code for s in scores] == [False, True]
