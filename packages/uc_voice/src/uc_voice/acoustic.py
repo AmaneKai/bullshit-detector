@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import librosa
 import numpy as np
 from uc_core.config import SAMPLE_RATE_HZ
 
 from uc_voice import config
-from uc_voice.preprocess import duration_seconds, validate_waveform
+from uc_voice.preprocess import duration_seconds, load_waveform, validate_waveform
 
 
 @dataclass(frozen=True)
@@ -18,27 +19,68 @@ class AcousticFeatures:
     pause_count: int
     total_pause_s: float
     longest_pause_s: float
+    voiced_fraction: float
+    pitch_mean_hz: float
+    pitch_sd_hz: float
     pitch_std_semitones: float
+    pitch_range_hz: float
+    intensity_mean_db: float
+    intensity_sd_db: float
+    mfcc_means: tuple[float, ...]
+
+    def as_row(self) -> dict[str, float]:
+        row = {name: value for name, value in vars(self).items() if name != "mfcc_means"}
+        row.update({f"mfcc_{index}": value for index, value in enumerate(self.mfcc_means, start=1)})
+        return row
+
+
+def intensity_contour(waveform: np.ndarray) -> np.ndarray:
+    size = round(3.2 / config.INTENSITY_MIN_PITCH_HZ * SAMPLE_RATE_HZ)
+    hop = round(config.INTENSITY_STEP_SECONDS * SAMPLE_RATE_HZ)
+    padded = np.pad(waveform.astype(np.float64), (size // 2, size // 2))
+    total = np.concatenate([[0.0], np.cumsum(padded)])
+    squares = np.concatenate([[0.0], np.cumsum(padded**2)])
+    starts = np.arange(0, len(padded) - size + 1, hop)
+    mean = (total[starts + size] - total[starts]) / size
+    power = (squares[starts + size] - squares[starts]) / size - mean**2
+    power = np.maximum(power, config.INTENSITY_FLOOR_POWER)
+    return 10 * np.log10(power / config.INTENSITY_REFERENCE_POWER)
+
+
+def run_bounds(mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    edges = np.flatnonzero(np.diff(np.concatenate([[False], mask, [False]]).astype(int)))
+    return edges[0::2], edges[1::2]
+
+
+def absorb_short_runs(mask: np.ndarray, value: bool, min_frames: float) -> np.ndarray:
+    result = mask.copy()
+    starts, stops = run_bounds(mask == value)
+    for start, stop in zip(starts, stops, strict=True):
+        if stop - start < min_frames:
+            result[start:stop] = not value
+    return result
 
 
 def speech_intervals_seconds(waveform: np.ndarray) -> np.ndarray:
-    samples = librosa.effects.split(
-        waveform,
-        top_db=config.SILENCE_TOP_DB,
-        frame_length=config.SPLIT_FRAME_LENGTH,
-        hop_length=config.SPLIT_HOP_LENGTH,
+    contour = intensity_contour(waveform)
+    sounding = contour > contour.max() + config.SILENCE_THRESHOLD_DB
+    sounding = absorb_short_runs(
+        sounding, False, config.MIN_SILENT_SECONDS / config.INTENSITY_STEP_SECONDS
     )
-    return samples / SAMPLE_RATE_HZ
+    sounding = absorb_short_runs(
+        sounding, True, config.MIN_SOUNDING_SECONDS / config.INTENSITY_STEP_SECONDS
+    )
+    starts, stops = run_bounds(sounding)
+    return np.column_stack([starts, stops]) * config.INTENSITY_STEP_SECONDS
 
 
 def pauses_between(intervals: np.ndarray) -> np.ndarray:
     if len(intervals) < 2:
         return np.empty(0)
-    gaps = intervals[1:, 0] - intervals[:-1, 1]
-    return gaps[gaps >= config.LONG_PAUSE_SECONDS]
+    return intervals[1:, 0] - intervals[:-1, 1]
 
 
-def pitch_std_semitones(waveform: np.ndarray) -> float:
+def voiced_pitch_hz(waveform: np.ndarray) -> tuple[np.ndarray, float]:
     pitch_hz, _, _ = librosa.pyin(
         waveform,
         fmin=config.PITCH_MIN_HZ,
@@ -46,10 +88,32 @@ def pitch_std_semitones(waveform: np.ndarray) -> float:
         sr=SAMPLE_RATE_HZ,
         frame_length=config.PITCH_FRAME_LENGTH,
     )
-    voiced_hz = pitch_hz[~np.isnan(pitch_hz)]
+    voiced = pitch_hz[~np.isnan(pitch_hz)]
+    return voiced, len(voiced) / len(pitch_hz)
+
+
+def pitch_summary(voiced_hz: np.ndarray) -> dict[str, float]:
     if len(voiced_hz) < config.MIN_VOICED_FRAMES:
-        return 0.0
-    return float(np.std(12 * np.log2(voiced_hz / np.median(voiced_hz))))
+        return {"mean_hz": 0.0, "sd_hz": 0.0, "std_semitones": 0.0, "range_hz": 0.0}
+    low, high = np.percentile(voiced_hz, [5, 95])
+    return {
+        "mean_hz": float(voiced_hz.mean()),
+        "sd_hz": float(voiced_hz.std()),
+        "std_semitones": float(np.std(12 * np.log2(voiced_hz / np.median(voiced_hz)))),
+        "range_hz": float(high - low),
+    }
+
+
+def mfcc_means(waveform: np.ndarray) -> tuple[float, ...]:
+    coefficients = librosa.feature.mfcc(
+        y=waveform,
+        sr=SAMPLE_RATE_HZ,
+        n_mfcc=config.N_MFCC + 1,
+        n_fft=config.MFCC_FRAME_LENGTH,
+        hop_length=round(config.INTENSITY_STEP_SECONDS * SAMPLE_RATE_HZ),
+        n_mels=config.MFCC_N_MELS,
+    )
+    return tuple(float(value) for value in coefficients[1:].mean(axis=1))
 
 
 def extract_acoustic_features(waveform: np.ndarray) -> AcousticFeatures:
@@ -57,6 +121,9 @@ def extract_acoustic_features(waveform: np.ndarray) -> AcousticFeatures:
     intervals = speech_intervals_seconds(waveform)
     pauses = pauses_between(intervals)
     total = duration_seconds(waveform)
+    contour = intensity_contour(waveform)
+    voiced_hz, voiced_fraction = voiced_pitch_hz(waveform)
+    pitch = pitch_summary(voiced_hz)
     return AcousticFeatures(
         duration_s=total,
         latency_s=float(intervals[0, 0]) if len(intervals) else total,
@@ -64,5 +131,16 @@ def extract_acoustic_features(waveform: np.ndarray) -> AcousticFeatures:
         pause_count=len(pauses),
         total_pause_s=float(pauses.sum()),
         longest_pause_s=float(pauses.max()) if len(pauses) else 0.0,
-        pitch_std_semitones=pitch_std_semitones(waveform),
+        voiced_fraction=voiced_fraction,
+        pitch_mean_hz=pitch["mean_hz"],
+        pitch_sd_hz=pitch["sd_hz"],
+        pitch_std_semitones=pitch["std_semitones"],
+        pitch_range_hz=pitch["range_hz"],
+        intensity_mean_db=float(contour.mean()),
+        intensity_sd_db=float(contour.std()),
+        mfcc_means=mfcc_means(waveform),
     )
+
+
+def acoustic_row_for(audio_path: Path) -> dict[str, float]:
+    return extract_acoustic_features(load_waveform(audio_path)).as_row()

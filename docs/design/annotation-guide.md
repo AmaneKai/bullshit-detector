@@ -12,14 +12,27 @@ An annotator compares each claim with the answer key of its program. The annotat
 | `unsupported` | The answer key does not address the claim. |
 | `contradicted` | The answer key states the opposite. |
 
+Warning: tag each claim against the answer key, not against your own knowledge of the code.
+Warning: a hedged claim is still a claim. Tag it by content, not by tone.
+
 Steps:
 
 1. Read the answer key for the program.
 2. Read the claim. Do not listen to the audio.
 3. Assign one tag.
-4. Write the tag to `claim_human` with your annotator ID.
+4. Check the code when the claim looks true but the key does not mention it. Mark `missing_from_key` in the sheet.
+5. Write the tag to `claim_human` with your annotator ID.
 
-Warning: a hedged claim is still a claim. Tag it by content, not by tone.
+A claim marked `missing_from_key` keeps the tag `unsupported`.
+The team adds the missing fact to the answer key and runs experiment E1 again.
+The `missing_from_key` mark stays in the annotation sheet. It is not a column of `claim_human`.
+
+Disagreements:
+
+1. Two annotators tag every claim.
+2. A third annotator tags each claim on which the first two disagree.
+3. The majority tag becomes the final tag.
+4. The team reports how often the first two annotators disagreed.
 
 ## Confidence rating
 

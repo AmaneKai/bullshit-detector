@@ -129,5 +129,37 @@ It also reports the same scores for supported against not supported.
 ### Voice features
 
 `uc_voice.acoustic` uses the audio only. It does not read the transcript.
-It extracts the pause count, the longest pause, the response latency, the speech time and the pitch spread.
-MFCC, energy, speech rate and the emotion values are not built yet.
+Run `uv run uc-voice analyze` to extract the features of every clip in `data/interim/clips.csv`.
+The command writes two files to `data/interim/`.
+
+| File | Content |
+|---|---|
+| `windows.csv` | One row per 1-second window: `clip_id`, `window_idx`, `t_start`, arousal, dominance, valence. |
+| `clip_features_raw.csv` | One row per clip: acoustic features and the mean and standard deviation of each emotion value. |
+
+`clip_features_raw.csv` is not normalized. Normalization by speaker is not built yet.
+A window shorter than 1 second at the end of a clip stays in `windows.csv` when it lasts at least 0.5 seconds.
+
+Acoustic features per clip:
+
+| Feature | Meaning |
+|---|---|
+| `latency_s` | Time until the first sounding interval starts. |
+| `pause_count`, `total_pause_s`, `longest_pause_s` | Silences between sounding intervals. |
+| `voiced_fraction` | Share of pitch frames with a detected pitch. |
+| `pitch_mean_hz`, `pitch_sd_hz`, `pitch_range_hz` | Pitch level and spread. The range runs from the 5th to the 95th percentile. |
+| `pitch_std_semitones` | Pitch spread in semitones. It does not depend on the speaker's voice height. |
+| `intensity_mean_db`, `intensity_sd_db` | Loudness level and spread. |
+| `mfcc_1` to `mfcc_12` | Mean of each mel-frequency cepstral coefficient. |
+
+Speech rate is not built. It needs the transcript, and the acoustic features use audio only.
+
+The values follow the audio team's notebook, but they come from `librosa` and `numpy` instead of `parselmouth`.
+On three clips, the pitch mean, the intensity and the latency match the notebook within a few percent.
+The pause counts differ by up to 6 from the notebook counts, and MFCC values differ in scale.
+A silence is a stretch more than 25 dB below the loudest point of the clip.
+One loud spike can therefore raise the pause counts of a whole clip.
+
+The emotion model runs on the best device found: CUDA, then MPS, then the CPU.
+Set `UC_DEVICE=cpu` to force the CPU.
+Batches of 8 windows run about 3.7 times faster than one window at a time on an Apple GPU, with the same scores.

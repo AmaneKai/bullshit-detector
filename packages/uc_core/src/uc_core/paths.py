@@ -16,6 +16,11 @@ def repo_root() -> Path:
     return Path.cwd()
 
 
+def resolve(path: str | Path) -> Path:
+    path = Path(path)
+    return path if path.is_absolute() else repo_root() / path
+
+
 def _dir(env_name: str, default: str) -> Path:
     value = os.environ.get(env_name, default)
     path = Path(value)
