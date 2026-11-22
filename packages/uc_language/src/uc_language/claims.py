@@ -48,6 +48,8 @@ NON_CLAIM = tuple(
         r"not (?:totally |really )?sure)[\s.,]*$",
         r"^(?:ok(?:ay)?|so|well|right|yeah|yes|no|alright)\b[\s,.]*$",
         r"^let me (?:think|see|look)\b",
+        r"^(?:and )?(?:yeah,? )?(?:that's|that is) (?:it|all)\b[\s.,]*$",
+        r"^hold on\b",
     )
 )
 

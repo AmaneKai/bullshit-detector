@@ -59,6 +59,19 @@ Each table has one row per item. Claim labels are `supported`, `unsupported` and
 Each stage runs alone from the command line. A researcher can replace or skip any stage.
 Packages never import each other. The runner `uc_study.run` calls stages through their CLI.
 
+## Preparing session recordings
+
+Team L turns each Zoom recording into clips. Team V reads the clips.
+
+1. Run `uv run uc-language session --audio <file> --session-id S01`. The command writes a 16 kHz mono wav and a timestamped transcript to `data/interim/sessions/`.
+2. Read the transcript. Find where each participant answer starts and ends.
+3. Write `data/interim/segments.csv` with the columns `session_id`, `participant_id`, `round`, `program_id`, `start_s`, `end_s`.
+4. Run `uv run uc-language cut`. The command writes one clip per participant and round, and the `clips` table.
+
+Keep out the facilitator speech, the reading time and the Likert answers.
+Segments of the same round join into one clip. Segments must not overlap.
+The `cut` command rejects a segment that lies outside the session.
+
 ## Language branch rules
 
 ### Answer key

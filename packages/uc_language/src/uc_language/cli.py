@@ -15,13 +15,29 @@ from uc_language.annotation import consensus, sweep_thresholds
 from uc_language.claims import claims_from_words
 from uc_language.keys import load_keys
 from uc_language.nli import NliChecker, pair_scores
+from uc_language.sessions import (
+    cut_clips,
+    decode_session,
+    read_wav,
+    transcript_lines,
+    write_wav,
+)
 from uc_language.transcribe import words_for
 
 app = typer.Typer(
     help="Language branch (Team L): transcript to Unsupported Level.", no_args_is_help=True
 )
 
-MODULES = ["transcribe", "claims", "keys", "nli", "baseline", "unsupported", "annotation"]
+MODULES = [
+    "sessions",
+    "transcribe",
+    "claims",
+    "keys",
+    "nli",
+    "baseline",
+    "unsupported",
+    "annotation",
+]
 
 
 def resolve(path: str | Path) -> Path:
@@ -42,6 +58,61 @@ def main() -> None:
 def list_modules() -> None:
     for module in MODULES:
         typer.echo(module)
+
+
+def repo_relative(path: Path) -> str:
+    root = paths.repo_root()
+    return str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
+
+
+@app.command(
+    "session",
+    help="Convert a session recording to 16 kHz mono and write a timestamped transcript.",
+)
+def run_session(
+    audio: Annotated[Path, typer.Option(help="Session recording (m4a, mp4, wav).")],
+    session_id: Annotated[str, typer.Option(help="Short ID for the session, such as S01.")],
+    out: Annotated[Path, typer.Option(help="Folder for session files.")] = Path(
+        "data/interim/sessions"
+    ),
+) -> None:
+    folder = resolve(out)
+    wav_path = write_wav(folder / f"{session_id}.wav", decode_session(audio))
+    words = words_for([(session_id, wav_path)], folder / "transcripts.json")[session_id]
+    lines = transcript_lines(words)
+    (folder / f"{session_id}.txt").write_text("\n".join(lines) + "\n")
+    typer.echo(f"{wav_path} and {session_id}.txt written; {len(lines)} sentences")
+
+
+@app.command(
+    "cut",
+    help="Cut session audio into one clip per participant and round, and write the clips table.",
+)
+def run_cut(
+    segments: Annotated[Path, typer.Option(help="CSV of segments to keep.")] = Path(
+        "data/interim/segments.csv"
+    ),
+    sessions: Annotated[Path, typer.Option(help="Folder with <session_id>.wav files.")] = Path(
+        "data/interim/sessions"
+    ),
+    raw_out: Annotated[Path, typer.Option(help="Folder for the clip audio.")] = Path("data/raw"),
+    clips_out: Annotated[Path, typer.Option(help="Path of the clips table.")] = Path(
+        "data/interim/clips.csv"
+    ),
+) -> None:
+    table = pd.read_csv(resolve(segments))
+    waves = {
+        name: read_wav(resolve(sessions) / f"{name}.wav")
+        for name in sorted(set(table["session_id"]))
+    }
+    clips, clip_waves = cut_clips(table, waves)
+    audio_paths = {
+        clip_id: write_wav(resolve(raw_out) / f"{clip_id}.wav", samples)
+        for clip_id, samples in clip_waves.items()
+    }
+    clips["audio_path"] = clips["clip_id"].map(lambda c: repo_relative(audio_paths[c]))
+    write_table(clips, resolve(clips_out), "clips")
+    typer.echo(f"{len(clips)} clips written to {resolve(clips_out)}")
 
 
 @app.command(

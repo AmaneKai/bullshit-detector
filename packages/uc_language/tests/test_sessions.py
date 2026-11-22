@@ -1,0 +1,130 @@
+import numpy as np
+import pandas as pd
+import pytest
+from typer.testing import CliRunner
+from uc_core.config import SAMPLE_RATE_HZ
+from uc_core.errors import InvalidAudioError, PipelineError
+from uc_core.io import read_table
+from uc_core.schemas import Word
+from uc_language import cli
+from uc_language.sessions import (
+    cut_clips,
+    format_timestamp,
+    read_wav,
+    transcript_lines,
+    write_wav,
+)
+
+
+def tone(seconds: float, level: float) -> np.ndarray:
+    return np.full(int(seconds * SAMPLE_RATE_HZ), level, dtype=np.float32)
+
+
+def segments(rows: list[tuple]) -> pd.DataFrame:
+    return pd.DataFrame(
+        rows,
+        columns=["session_id", "participant_id", "round", "program_id", "start_s", "end_s"],
+    )
+
+
+def test_wav_round_trip_keeps_samples(tmp_path) -> None:
+    samples = tone(1.0, 0.25)
+    read_back = read_wav(write_wav(tmp_path / "a.wav", samples))
+    assert len(read_back) == len(samples)
+    assert read_back == pytest.approx(samples, abs=1e-4)
+
+
+def test_read_wav_rejects_a_missing_file(tmp_path) -> None:
+    with pytest.raises(InvalidAudioError):
+        read_wav(tmp_path / "none.wav")
+
+
+def test_timestamp_format() -> None:
+    assert format_timestamp(125.9) == "02:05"
+
+
+def test_transcript_lines_split_at_sentence_ends() -> None:
+    words = [
+        Word(clip_id="S", word=w, start_s=i, end_s=i + 0.5)
+        for i, w in enumerate(["It", "loops.", "Then", "um", "it", "stops."])
+    ]
+    assert transcript_lines(words) == ["[00:00-00:01] It loops.", "[00:02-00:05] Then it stops."]
+
+
+def test_cut_joins_segments_of_one_round_and_skips_the_rest() -> None:
+    session = np.concatenate([tone(2, 0.1), tone(2, 0.9), tone(2, 0.2), tone(2, 0.9)])
+    table = segments(
+        [
+            ("S01", "P01", 1, "p1", 0, 2),
+            ("S01", "P01", 1, "p1", 4, 6),
+            ("S01", "P01", 2, "p6", 6, 8),
+        ]
+    )
+    clips, waves = cut_clips(table, {"S01": session})
+    assert list(clips["clip_id"]) == ["P01_r1", "P01_r2"]
+    assert clips.loc[0, "duration_s"] == pytest.approx(4.0)
+    assert waves["P01_r1"].max() == pytest.approx(0.2)
+    assert waves["P01_r2"].min() == pytest.approx(0.9)
+
+
+def test_cut_rejects_overlapping_segments() -> None:
+    table = segments([("S01", "P01", 1, "p1", 0, 3), ("S01", "P01", 1, "p1", 2, 4)])
+    with pytest.raises(PipelineError, match="overlap"):
+        cut_clips(table, {"S01": tone(5, 0.1)})
+
+
+def test_cut_rejects_segments_past_the_end() -> None:
+    with pytest.raises(PipelineError, match="outside"):
+        cut_clips(segments([("S01", "P01", 1, "p1", 0, 9)]), {"S01": tone(5, 0.1)})
+
+
+def test_cut_rejects_one_round_with_two_programs() -> None:
+    table = segments([("S01", "P01", 1, "p1", 0, 1), ("S01", "P01", 1, "p6", 2, 3)])
+    with pytest.raises(PipelineError, match="two programs"):
+        cut_clips(table, {"S01": tone(5, 0.1)})
+
+
+def test_cut_rejects_unknown_sessions() -> None:
+    with pytest.raises(PipelineError, match="without audio"):
+        cut_clips(segments([("S09", "P01", 1, "p1", 0, 1)]), {"S01": tone(5, 0.1)})
+
+
+def test_session_and_cut_commands(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("UC_ROOT", str(tmp_path))
+    monkeypatch.setattr(cli, "decode_session", lambda path: tone(6, 0.3))
+    monkeypatch.setattr(
+        cli,
+        "words_for",
+        lambda clips, cache: {
+            clips[0][0]: [Word(clip_id=clips[0][0], word="Hello.", start_s=0, end_s=1)]
+        },
+    )
+    runner = CliRunner()
+    result = runner.invoke(cli.app, ["session", "--audio", "x.m4a", "--session-id", "S01"])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "data/interim/sessions/S01.wav").exists()
+    assert "[00:00-00:01] Hello." in (tmp_path / "data/interim/sessions/S01.txt").read_text()
+    segments([("S01", "P01", 1, "p1", 1, 5)]).to_csv(
+        tmp_path / "data/interim/segments.csv", index=False
+    )
+    result = runner.invoke(cli.app, ["cut"])
+    assert result.exit_code == 0, result.output
+    clips = read_table(tmp_path / "data/interim/clips.csv", "clips")
+    assert clips.loc[0, "audio_path"] == "data/raw/P01_r1.wav"
+    assert (tmp_path / "data/raw/P01_r1.wav").exists()
+
+
+def test_decode_session_reads_a_wav_through_ffmpeg(tmp_path) -> None:
+    from uc_language.sessions import decode_session
+
+    path = write_wav(tmp_path / "a.wav", tone(1.0, 0.25))
+    decoded = decode_session(path)
+    assert len(decoded) == SAMPLE_RATE_HZ
+    assert decoded.mean() == pytest.approx(0.25, abs=1e-3)
+
+
+def test_decode_session_rejects_a_missing_file(tmp_path) -> None:
+    from uc_language.sessions import decode_session
+
+    with pytest.raises(InvalidAudioError):
+        decode_session(tmp_path / "none.m4a")

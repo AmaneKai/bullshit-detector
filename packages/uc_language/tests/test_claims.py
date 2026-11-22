@@ -50,3 +50,9 @@ def test_fillers_are_removed_and_hedged_claims_are_kept() -> None:
 
 def test_text_without_final_punctuation_is_still_one_sentence() -> None:
     assert len(claims_from_words("c", timed("it ends the loop at nine"))) == 1
+
+
+def test_sign_offs_and_stalling_are_not_claims() -> None:
+    assert not is_claim("And yeah, that's it.")
+    assert not is_claim("Hold on, I forgot I lost the pencil.")
+    assert is_claim("That is all the loop does with each element.")

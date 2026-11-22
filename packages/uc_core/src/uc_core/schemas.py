@@ -22,7 +22,7 @@ class FeatureRow(BaseModel):
 class Clip(Row):
     clip_id: str
     participant_id: str = Field(pattern=r"^P\d{2,}$")
-    round: Literal[1, 2]
+    round: int = Field(ge=1)
     program_id: str
     audio_path: str
     duration_s: float = Field(ge=0)

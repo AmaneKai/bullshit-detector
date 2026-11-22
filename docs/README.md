@@ -31,7 +31,7 @@ The study has 4 to 5 participants and two rounds each. Researchers record audio 
 | Term | Meaning |
 |---|---|
 | participant | A person in the study. IDs: `P01`, `P02`, … |
-| round | `1` (own program) or `2` (shared unfamiliar program) |
+| round | The order of the answer within a session, starting at `1` (see decision 0002) |
 | clip | One recorded answer: one participant, one round |
 | claim | One checkable statement from a transcript |
 | answer key | Hand-written plain facts about one program |

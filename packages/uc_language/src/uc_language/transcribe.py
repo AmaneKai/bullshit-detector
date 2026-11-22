@@ -9,6 +9,7 @@ from uc_core.errors import CacheError, TranscriptionError
 from uc_core.schemas import Word
 
 from uc_language import config
+from uc_language.sessions import decode_session
 
 
 class Transcriber:
@@ -30,7 +31,7 @@ class Transcriber:
         if self._model is None:
             self._model = self._load()
         segments, _ = self._model.transcribe(
-            str(audio_path),
+            decode_session(audio_path),
             language=config.WHISPER_LANGUAGE,
             beam_size=config.WHISPER_BEAM_SIZE,
             initial_prompt=config.FILLER_PROMPT,
