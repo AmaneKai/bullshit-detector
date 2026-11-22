@@ -20,8 +20,53 @@ Both teams review `uc_core` and `uc_study`.
 ## Setup
 
 1. Install uv.
-2. Run `uv sync --all-packages`.
-3. Run `uv run pytest` and `uv run ruff check`.
+2. Install ffmpeg. On macOS, run `brew install ffmpeg`. The `session` and `transcribe` commands use it to decode audio.
+3. Run `uv sync --all-packages`.
+4. Run `uv run pytest` and `uv run ruff check`.
+5. Run `uv run uc-core paths` to see where data and models go.
+
+Models download on first use. Allow time and disk space for the first run of each command.
+
+| Model | Used by | Size |
+|---|---|---|
+| Whisper `base.en` | `uc-language session`, `uc-language transcribe` | about 140 MB |
+| Wav2Vec2 emotion model | `uc-voice analyze` | about 630 MB |
+| DeBERTa NLI model | `uc-language nli` | about 1.7 GB (estimate) |
+
+## Run the pipeline
+
+Run the steps in this order. Each step reads the files of the step before it.
+
+Warning: keep recordings, transcripts and clips out of git. Git already ignores `data/`.
+
+1. Copy the Zoom recording of each session to your computer. Keep it outside the repository.
+2. Run `uv run uc-language session --audio <file> --session-id S01`. Use S02, S03 and so on for the other sessions.
+3. Open `data/interim/sessions/S01.txt`. Each line shows the start and end time of one sentence.
+4. Find where each participant answer starts and ends. Leave out the facilitator speech, the reading time and the Likert answers.
+5. Write `data/interim/segments.csv` with the columns `session_id`, `participant_id`, `round`, `program_id`, `start_s` and `end_s`.
+6. Run `uv run uc-language cut`. It writes one wav file per clip to `data/raw/` and the clips table to `data/interim/clips.csv`.
+7. Listen to the start and the end of each clip. If a cut clips a word, fix `segments.csv` and run step 6 again.
+8. Run `uv run uc-language transcribe --clips data/interim/clips.csv --out data/interim`. It writes `words.csv` and `claims.csv`.
+9. Run `uv run uc-voice analyze`. It writes `windows.csv` and `clip_features_raw.csv`.
+10. Write one answer key per program in `data/keys/<program_id>.yaml`. Copy the starting files from `code-snippets/`. The key format is in `docs/design/pipeline.md`.
+11. Tag the claims by following `docs/design/annotation-guide.md`. The commands that export the claim sheet and load the tags are not built yet.
+12. Change the input paths in `configs/nli-threshold-sweep.yaml` to end in `.csv`, because the commands write CSV files.
+13. Run `uv run uc-study run configs/nli-threshold-sweep.yaml`.
+
+A round is the order of an answer within a session (see `docs/decisions/0002-round-meaning.md`).
+A participant ID looks like `P03`. Never use a name.
+
+## Fix common problems
+
+| Message or symptom | Cause | Fix |
+|---|---|---|
+| `ffmpeg is not installed` | The computer lacks ffmpeg. | Install ffmpeg (Setup, step 2). |
+| `segments overlap` | Two segments of one session share time. | Fix the times in `segments.csv`. |
+| `lies outside the session` | A segment ends after the session ends. | Check the end time against the transcript. |
+| `uc-voice analyze` runs slowly | The emotion model runs on the CPU. | Run `uv run python -c "import torch; print(torch.cuda.is_available())"`. If it prints `False`, the computer has no usable GPU. |
+| `uc-voice analyze` fails on the GPU | The GPU backend rejects an operation. | Set `UC_DEVICE=cpu` and run the command again. |
+
+On Windows, the default `torch` install does not use an NVIDIA GPU. Install the CUDA build of `torch` to use it.
 
 ## Workflow
 
