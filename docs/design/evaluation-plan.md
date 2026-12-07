@@ -16,7 +16,7 @@ The plan defines metrics, baselines and validation. The team writes findings her
 Each model ships with its baseline in the same package.
 
 1. Voice: the mean baseline predicts the mean label of the training participants.
-2. Language: sentence-embedding similarity, with an optional identifier-overlap check.
+2. Language: TF-IDF word overlap. A claim counts as supported when its cosine similarity to a fact of the answer key reaches the threshold. `uc-language nli` sweeps this threshold too.
 
 ## Validation
 
@@ -37,7 +37,7 @@ With 4 to 5 participants, the team reports effects as evidence. It does not clai
 
 ## Experiment backlog
 
-1. E1: NLI gate. Sweep the threshold on real tagged claims. Compare the large checkpoint with `xsmall` and the embedding baseline.
+1. E1: NLI gate. Sweep the threshold on real tagged claims. Compare the large checkpoint with the TF-IDF baseline.
 2. E2: Voice features on a pilot recording. Check that all three emotion dimensions appear.
 3. E3: Ridge harness on simulated data. Check the mean baseline.
 4. E4: Speaker normalization on and off.

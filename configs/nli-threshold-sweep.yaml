@@ -2,10 +2,11 @@ name: nli-threshold-sweep
 seed: 0
 stage: language.nli
 inputs:
-  claims: data/interim/claims.parquet
-  clips: data/interim/clips.parquet
+  claims: data/interim/claims.csv
+  clips: data/interim/clips.csv
   keys: data/keys/
-  human: data/labels/claim_human.parquet
+  human: data/labels/claim_human.csv
 model: {checkpoint: MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli}
 sweep: {entailment_threshold: [0.5, 0.3, 0.1, 0.05]}
+baseline: {similarity_threshold: [0.1, 0.2, 0.3, 0.4]}
 metrics: [accuracy, f1_per_class, kappa_vs_human, false_unsupported_rate]

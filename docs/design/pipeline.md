@@ -68,6 +68,24 @@ Team L turns each Zoom recording into clips. Team V reads the clips.
 3. Write `data/interim/segments.csv` with the columns `session_id`, `participant_id`, `round`, `program_id`, `start_s`, `end_s`.
 4. Run `uv run uc-language cut`. The command writes one clip per participant and round, and the `clips` table.
 
+Use these values in the `program_id` column:
+
+| program_id | Program | Role |
+|---|---|---|
+| `p1-highest-score` | Highest Score | Easy |
+| `p6-two-paths` | Two Paths | Hard |
+| `p3-reverse-array` | Reverse Array | Easy backup |
+| `p4-hello-world` | Hello World | Hard backup |
+
+Example `segments.csv`. Times are in seconds from the start of the session. The second round has two segments because the participant paused:
+
+```csv
+session_id,participant_id,round,program_id,start_s,end_s
+S05,P05,1,p1-highest-score,789.6,899.4
+S05,P05,2,p6-two-paths,1311.2,1492.0
+S05,P05,2,p6-two-paths,1512.5,1607.5
+```
+
 Keep out the facilitator speech, the reading time and the Likert answers.
 Segments of the same round join into one clip. Segments must not overlap.
 The `cut` command rejects a segment that lies outside the session.

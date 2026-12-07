@@ -71,3 +71,26 @@ def test_nli_command_writes_the_sweep(tmp_path, monkeypatch) -> None:
     sweep = json.loads((out / "sweep.json").read_text())
     assert [row["entailment_threshold"] for row in sweep] == [0.5, 0.05]
     assert (out / "claim_nli_0.5.csv").exists()
+    assert (out / "baseline_tfidf.csv").exists()
+    levels = pd.read_csv(out / "unsupported.csv")
+    assert set(levels["clip_id"]) == set(claims["claim_id"])
+    assert levels["unsupported_level"].between(0, 1).all()
+    assert "unsupported_level_human" in pd.read_csv(out / "unsupported_vs_human.csv")
+
+
+def test_collect_tags_sends_only_real_disagreements_to_the_tiebreaker(tmp_path) -> None:
+    def sheet(name: str, labels: dict[str, str]) -> None:
+        rows = [{"claim_id": c, "text": f"claim {c}", "label": v} for c, v in labels.items()]
+        pd.DataFrame(rows).assign(missing_from_key="", note="").to_csv(tmp_path / name, index=False)
+
+    sheet("tags_A1.csv", {"c1": "s", "c2": "u"})
+    sheet("tags_A2.csv", {"c1": "s", "c2": "c"})
+    sheet("tags_A1_2.csv", {"c3": "s"})
+    sheet("tags_A2_2.csv", {"c3": ""})
+    args = ["collect-tags", "--first", "A1", "--second", "A2", "--tiebreaker", "A3"]
+    args += ["--folder", str(tmp_path), "--out", str(tmp_path / "human.csv")]
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    assert list(pd.read_csv(tmp_path / "tags_A3.csv")["claim_id"]) == ["c2"]
+    result = CliRunner().invoke(cli.app, args)
+    assert not (tmp_path / "tags_A3_2.csv").exists()

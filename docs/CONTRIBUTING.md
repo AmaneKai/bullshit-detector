@@ -49,9 +49,14 @@ Warning: keep recordings, transcripts and clips out of git. Git already ignores 
 8. Run `uv run uc-language transcribe --clips data/interim/clips.csv --out data/interim`. It writes `words.csv` and `claims.csv`.
 9. Run `uv run uc-voice analyze`. It writes `windows.csv` and `clip_features_raw.csv`.
 10. Write one answer key per program in `data/keys/<program_id>.yaml`. The key format is in `docs/design/pipeline.md`.
-11. Tag the claims by following `docs/design/annotation-guide.md`. The commands that export the claim sheet and load the tags are not built yet.
-12. Change the input paths in `configs/nli-threshold-sweep.yaml` to end in `.csv`, because the commands write CSV files.
-13. Run `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
+11. Run `uv run uc-language tag-sheets --annotators A1,A2 --code data/code`. It writes one sheet per annotator and `keys.md` to `data/labels/tagging/`.
+12. Give each annotator a sheet, `keys.md` and `docs/design/annotation-guide.md`.
+13. Run `uv run uc-language collect-tags --first A1 --second A2 --tiebreaker A3`. It reports agreement, writes `data/labels/claim_human.csv` and writes a tie-breaker sheet.
+14. After the tie-breaker fills the sheet, run step 13 again.
+    When new clips arrive, run steps 11 to 14 again. Step 11 skips claims that already sit in a sheet and writes `tags_<ID>_2.csv`, `_3` and so on.
+15. Run `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
+    It writes `sweep.csv` (NLI against the humans), `baseline_tfidf.csv` (TF-IDF against the humans) and `unsupported.csv`.
+    `unsupported.csv` holds the Unsupported Level per clip at the threshold with the highest kappa. Give it to Team V.
 
 A round is the order of an answer within a session (see `docs/decisions/0002-round-meaning.md`).
 A participant ID looks like `P03`. Never use a name.

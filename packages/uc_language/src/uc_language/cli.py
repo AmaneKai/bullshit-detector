@@ -11,7 +11,20 @@ from uc_core import common
 from uc_core.tables import read_table, write_table
 
 from uc_language import config
-from uc_language.annotation import consensus, sweep_thresholds
+from uc_language.annotation import (
+    best_threshold,
+    consensus,
+    key_sheet,
+    new_claims_only,
+    next_sheet_path,
+    pair_agreement,
+    read_tagging_sheets,
+    sheet_rows,
+    sweep_thresholds,
+    tagging_sheet,
+    tfidf_sweep,
+    write_tagging_sheets,
+)
 from uc_language.audio import (
     cut_clips,
     decode_session,
@@ -21,7 +34,7 @@ from uc_language.audio import (
     write_wav,
 )
 from uc_language.claims import claims_from_words
-from uc_language.nli import NliChecker, load_keys, pair_scores
+from uc_language.nli import NliChecker, load_keys, pair_scores, unsupported_levels
 
 app = typer.Typer(
     help="Language branch (Team L): transcript to Unsupported Level.", no_args_is_help=True
@@ -123,7 +136,10 @@ def run_transcribe(
 
 @app.command(
     "nli",
-    help="Run NLI once on the human-tagged claims. Compare each threshold with the humans.",
+    help=(
+        "Run NLI on every claim. Compare each threshold and the TF-IDF baseline with the humans."
+        " Write the Unsupported Level per clip at the best threshold."
+    ),
 )
 def run_nli(
     config_path: Annotated[Path, typer.Option("--config", help="Experiment config (YAML).")],
@@ -136,11 +152,9 @@ def run_nli(
     keys = load_keys(resolve(inputs["keys"]))
     human, pending = consensus(read_input(inputs, "human", "claim_human"))
     if pending:
-        typer.echo(f"{len(pending)} claims need an adjudicator and are skipped: {pending}")
-    tagged = claims[claims["claim_id"].isin(human["claim_id"])].merge(
-        clips[["clip_id", "program_id"]], on="clip_id"
-    )
-    unknown = sorted(set(tagged["program_id"]) - set(keys))
+        typer.echo(f"{len(pending)} claims need a tie-breaker and are left out of the metrics")
+    with_program = claims.merge(clips[["clip_id", "program_id"]], on="clip_id")
+    unknown = sorted(set(with_program["program_id"]) - set(keys))
     if unknown:
         raise typer.BadParameter(f"no answer key for programs: {unknown}")
     scorer = NliChecker(cfg.get("model", {}).get("checkpoint", config.NLI_MODEL))
@@ -148,12 +162,114 @@ def run_nli(
         row.claim_id: pair_scores(
             scorer, row.text, keys[row.program_id].facts, keys[row.program_id].not_in_code
         )
-        for row in tagged.itertuples()
+        for row in with_program.itertuples()
     }
     metrics, tables = sweep_thresholds(scores, human, cfg["sweep"]["entailment_threshold"])
+    baseline = tfidf_sweep(
+        with_program,
+        keys,
+        human,
+        cfg.get("baseline", {}).get("similarity_threshold", config.TFIDF_THRESHOLDS),
+    )
+    best = best_threshold(metrics, "entailment_threshold")
+    levels = unsupported_levels(claims, tables[best])
+
     out.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(out / "sweep.csv", index=False)
     (out / "sweep.json").write_text(json.dumps(metrics.to_dict("records"), indent=2) + "\n")
+    baseline.to_csv(out / "baseline_tfidf.csv", index=False)
     for threshold, table in tables.items():
         write_table(table, out / f"claim_nli_{threshold}.csv", "claim_nli")
+    write_table(levels, out / "unsupported.csv", "unsupported")
+
+    typer.echo("NLI:")
     typer.echo(metrics.round(3).to_string(index=False))
+    typer.echo("TF-IDF baseline:")
+    typer.echo(baseline.round(3).to_string(index=False))
+    typer.echo(f"Unsupported Level per clip, NLI at threshold {best} (highest kappa):")
+    if set(claims["claim_id"]) <= set(human["claim_id"]):
+        from_humans = unsupported_levels(claims, human)[["clip_id", "unsupported_level"]]
+        levels = levels.merge(from_humans, on="clip_id", suffixes=("", "_human"))
+        levels.to_csv(out / "unsupported_vs_human.csv", index=False)
+    else:
+        typer.echo("(some claims have no final human tag, so the human column is left out)")
+    typer.echo(levels.round(3).to_string(index=False))
+
+
+@app.command(
+    "tag-sheets",
+    help="Write one claim-tagging sheet per annotator and a page with the answer keys and code.",
+)
+def run_tag_sheets(
+    annotators: Annotated[str, typer.Option(help="Comma-separated annotator IDs, such as A1,A2.")],
+    claims: Annotated[Path, typer.Option(help="Path to the claims table.")] = Path(
+        "data/interim/claims.csv"
+    ),
+    clips: Annotated[Path, typer.Option(help="Path to the clips table.")] = Path(
+        "data/interim/clips.csv"
+    ),
+    keys: Annotated[Path, typer.Option(help="Folder of answer keys.")] = Path("data/keys"),
+    code: Annotated[
+        Path | None, typer.Option(help="Folder of <program_id>.c files to show the annotators.")
+    ] = None,
+    out: Annotated[Path, typer.Option(help="Folder for the sheets.")] = Path("data/labels/tagging"),
+) -> None:
+    sheet = tagging_sheet(
+        read_table(resolve(claims), "claims"), read_table(resolve(clips), "clips")
+    )
+    answer_keys = load_keys(resolve(keys))
+    unknown = sorted(set(sheet["program_id"]) - set(answer_keys))
+    if unknown:
+        raise typer.BadParameter(f"no answer key for programs: {unknown}")
+    page = key_sheet(answer_keys, sheet["program_id"].tolist(), resolve(code) if code else None)
+    new = new_claims_only(sheet, resolve(out))
+    if new.empty:
+        typer.echo(f"all {len(sheet)} claims already sit in a sheet; nothing new to tag")
+        return
+    names = [name.strip() for name in annotators.split(",") if name.strip()]
+    written = write_tagging_sheets(new, names, resolve(out))
+    (resolve(out) / "keys.md").write_text(page)
+    typer.echo(
+        f"{len(new)} new claims ({len(sheet) - len(new)} already in sheets);"
+        f" wrote {', '.join(p.name for p in written)} and keys.md"
+    )
+
+
+@app.command(
+    "collect-tags",
+    help="Read the filled sheets, report agreement, write claim_human and a tie-breaker sheet.",
+)
+def run_collect_tags(
+    first: Annotated[str, typer.Option(help="ID of the first annotator.")],
+    second: Annotated[str, typer.Option(help="ID of the second annotator.")],
+    tiebreaker: Annotated[str, typer.Option(help="ID of the tie-breaking annotator.")],
+    folder: Annotated[Path, typer.Option(help="Folder of the filled sheets.")] = Path(
+        "data/labels/tagging"
+    ),
+    out: Annotated[Path, typer.Option(help="Path of the claim_human table.")] = Path(
+        "data/labels/claim_human.csv"
+    ),
+) -> None:
+    human, missing = read_tagging_sheets(resolve(folder))
+    agreement = pair_agreement(human, first, second)
+    typer.echo(" ".join(f"{name}={value:.3f}" for name, value in agreement.items()))
+    flagged = sorted(set(missing.loc[missing["missing"], "claim_id"]))
+    typer.echo(f"{len(flagged)} claims marked missing_from_key: {flagged}")
+    write_table(human, resolve(out), "claim_human")
+    _, pending = consensus(human)
+    wide = human.pivot(index="claim_id", columns="annotator_id", values="label")
+    both = wide[[first, second]].dropna()
+    disputed = set(both.index[both[first] != both[second]])
+    waiting = disputed - set(sheet_rows(resolve(folder), tiebreaker)["claim_id"])
+    if waiting:
+        rows = sheet_rows(resolve(folder), first).drop_duplicates("claim_id")
+        tie_sheet = rows[rows["claim_id"].isin(waiting)].assign(
+            label="", missing_from_key="", note=""
+        )
+        tie_path = next_sheet_path(resolve(folder), tiebreaker)
+        tie_sheet.to_csv(tie_path, index=False)
+        typer.echo(f"{len(waiting)} claims need the tie-breaker: wrote {tie_path.name}")
+    elif pending:
+        typer.echo(f"{len(pending)} claims still need a deciding tag: {pending}")
+    else:
+        typer.echo(f"every claim has a final tag; wrote {out}")

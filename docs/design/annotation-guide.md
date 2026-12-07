@@ -21,7 +21,7 @@ Steps:
 2. Read the claim. Do not listen to the audio.
 3. Assign one tag.
 4. Check the code when the claim looks true but the key does not mention it. Mark `missing_from_key` in the sheet.
-5. Write the tag to `claim_human` with your annotator ID.
+5. Write the tag in your sheet. `uc-language collect-tags` turns the sheets into `claim_human`.
 
 A claim marked `missing_from_key` keeps the tag `unsupported`.
 The team adds the missing fact to the answer key and runs experiment E1 again.
@@ -54,8 +54,8 @@ Steps:
 
 ## Agreement checks
 
-1. Compute weighted Cohen's kappa for each pair of raters (`uc_voice.labels`).
-2. Compute agreement between annotators and between annotators and NLI (`uc_language.annotation`).
+1. Compute weighted Cohen's kappa for each pair of raters. Team V has not built this step yet.
+2. Compute agreement between annotators (`uc-language collect-tags`) and between annotators and NLI (`uc-language nli`).
 3. Discuss disagreements. Revise this guide when a rule is unclear.
 
 The number of raters and annotators is an open decision.
