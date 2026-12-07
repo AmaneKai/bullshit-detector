@@ -3,8 +3,8 @@ import pandas as pd
 import pytest
 import soundfile
 from typer.testing import CliRunner
-from uc_core.config import SAMPLE_RATE_HZ
-from uc_core.io import read_table
+from uc_core.common import SAMPLE_RATE_HZ
+from uc_core.tables import read_table
 from uc_voice import cli
 from uc_voice.emotion import emotion_over_time, normalize_windows, pick_device
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from typing import Protocol
 
 import numpy as np
@@ -8,11 +9,23 @@ import pandas as pd
 import torch
 from torch import nn
 from transformers import Wav2Vec2Model, Wav2Vec2PreTrainedModel
-from uc_core import paths
-from uc_core.config import SAMPLE_RATE_HZ
+from uc_core import common
+from uc_core.common import SAMPLE_RATE_HZ
 
 from uc_voice import config
-from uc_voice.preprocess import cut_windows
+from uc_voice.acoustic import cut_windows
+
+
+def summarize_emotion(table: pd.DataFrame, labels: Sequence[str] = config.EMOTION_LABELS) -> dict:
+    return {
+        f"{label}_{stat}": float(getattr(table[label], stat)())
+        for label in labels
+        for stat in ("mean", "std")
+    }
+
+
+def clip_features_raw(clip_id: str, acoustic_row: dict, windows: pd.DataFrame) -> dict:
+    return {"clip_id": clip_id, **acoustic_row, **summarize_emotion(windows)}
 
 
 class RegressionHead(nn.Module):
@@ -60,7 +73,7 @@ class EmotionPredictor:
         device: str | None = None,
         batch_size: int = config.EMOTION_BATCH_SIZE,
     ) -> None:
-        cache = str(paths.models_dir() / "huggingface")
+        cache = str(common.models_dir() / "huggingface")
         self.device = pick_device(device)
         self.batch_size = batch_size
         self._model = EmotionModel.from_pretrained(model_name, cache_dir=cache).eval()

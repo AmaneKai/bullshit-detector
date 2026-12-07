@@ -1,6 +1,6 @@
 # data/
 
-Git ignores this folder, except this file and the `.gitkeep` files. Recordings are personal data.
+Git ignores this folder, except this file. Recordings are personal data.
 
 | Folder | Content |
 |---|---|

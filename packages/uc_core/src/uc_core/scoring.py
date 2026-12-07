@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
     cohen_kappa_score,
@@ -53,3 +54,12 @@ def safe_auc(truth: Sequence[bool], scores: Sequence[float]) -> float:
     if len(set(truth)) < 2:
         return float("nan")
     return float(roc_auc_score(truth, scores))
+
+
+def compute_scores(confidence: pd.DataFrame, unsupported: pd.DataFrame) -> pd.DataFrame:
+    merged = confidence[["clip_id", "confidence_pred"]].merge(
+        unsupported[["clip_id", "unsupported_level"]], on="clip_id", how="inner"
+    )
+    merged = merged.rename(columns={"confidence_pred": "confidence"})
+    merged["bullshit_score"] = merged["confidence"] * merged["unsupported_level"]
+    return merged[["clip_id", "confidence", "unsupported_level", "bullshit_score"]]

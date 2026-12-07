@@ -7,9 +7,9 @@ The column `clip_id` joins the tables.
 
 ```mermaid
 flowchart LR
-    A[clips] --> V1[uc_voice: preprocess, acoustic, emotion]
+    A[clips] --> V1[uc_voice: acoustic, emotion]
     V1 --> V2[windows]
-    V2 --> V3[speaker_norm, aggregate]
+    V2 --> V3[per-participant normalization, clip summary]
     V3 --> V4[clip_features]
     R[ratings] --> V5[uc_voice: model]
     V4 --> V5
@@ -20,7 +20,7 @@ flowchart LR
     L2 --> L3[claim_nli]
     K[answer keys] --> L3
     L3 --> L4[unsupported]
-    C --> S[uc_study: fusion]
+    C --> S[uc_core: fusion]
     L4 --> S
     S --> O[scores]
 ```
@@ -32,7 +32,7 @@ flowchart LR
 3. `uc_voice` reduces windows to one vector per clip and fits ridge regression to rater scores.
 4. `uc_language` transcribes audio, splits transcripts into claims and compares claims with the answer key.
 5. `uc_language` computes the Unsupported Level per clip.
-6. `uc_study` joins both outputs and computes the Bullshit Score.
+6. `uc_core.scoring` joins both outputs and computes the Bullshit Score.
 
 ## Data contracts
 
@@ -50,14 +50,14 @@ Each table has one row per item. Claim labels are `supported`, `unsupported` and
 | `clip_features` | `uc_voice` | `clip_id`, feature columns (normalized) |
 | `ratings` | `uc_voice` | `clip_id`, `rater_id`, `score_1_5` |
 | `confidence` | `uc_voice` | `clip_id`, `fold`, `confidence_pred`, `confidence_label` |
-| `scores` | `uc_study` | `clip_id`, `confidence`, `unsupported_level`, `bullshit_score` |
+| `scores` | `uc_core` | `clip_id`, `confidence`, `unsupported_level`, `bullshit_score` |
 
-`uc_core.schemas` defines each table. A change to a contract needs a decision file in `docs/decisions/`.
+`uc_core.tables` defines each table. A change to a contract needs a decision file in `docs/decisions/`.
 
 ## Running one stage
 
 Each stage runs alone from the command line. A researcher can replace or skip any stage.
-Packages never import each other. The runner `uc_study.run` calls stages through their CLI.
+Packages never import each other. Each stage reads and writes files.
 
 ## Preparing session recordings
 

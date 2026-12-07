@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
+import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
 
 ClaimLabel = Literal["supported", "unsupported", "contradicted"]
@@ -105,3 +107,47 @@ TABLES: dict[str, type[BaseModel]] = {
     "confidence": Confidence,
     "scores": Score,
 }
+
+
+def validate_table(df: pd.DataFrame, table: str) -> pd.DataFrame:
+    model = TABLES[table]
+    missing = [
+        name
+        for name, field in model.model_fields.items()
+        if field.is_required() and name not in df.columns
+    ]
+    if missing:
+        raise ValueError(f"table '{table}' lacks columns: {missing}")
+    for idx, record in enumerate(df.to_dict(orient="records")):
+        try:
+            model.model_validate(record)
+        except ValueError as err:
+            raise ValueError(f"table '{table}', row {idx}: {err}") from err
+    return df
+
+
+def write_table(df: pd.DataFrame, path: Path | str, table: str | None = None) -> Path:
+    path = Path(path)
+    if table is not None:
+        validate_table(df, table)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix == ".parquet":
+        df.to_parquet(path, index=False)
+    elif path.suffix == ".csv":
+        df.to_csv(path, index=False)
+    else:
+        raise ValueError(f"unsupported table format: {path.suffix}")
+    return path
+
+
+def read_table(path: Path | str, table: str | None = None) -> pd.DataFrame:
+    path = Path(path)
+    if path.suffix == ".parquet":
+        df = pd.read_parquet(path)
+    elif path.suffix == ".csv":
+        df = pd.read_csv(path)
+    else:
+        raise ValueError(f"unsupported table format: {path.suffix}")
+    if table is not None:
+        validate_table(df, table)
+    return df

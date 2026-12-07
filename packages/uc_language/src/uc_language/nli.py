@@ -2,13 +2,54 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
-from uc_core import paths
-from uc_core.errors import PipelineError
-from uc_core.schemas import CONTRADICTED, SUPPORTED, UNSUPPORTED, ClaimLabel, ClaimNli
+import numpy as np
+import pandas as pd
+import yaml
+from pydantic import BaseModel, ValidationError, field_validator
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+from uc_core import common
+from uc_core.common import InvalidKeyError, PipelineError
+from uc_core.tables import CONTRADICTED, SUPPORTED, UNSUPPORTED, ClaimLabel, ClaimNli
 
 from uc_language import config
+
+
+class AnswerKey(BaseModel):
+    program_id: str
+    facts: list[str]
+    not_in_code: list[str] = []
+
+    @field_validator("facts")
+    @classmethod
+    def _facts_not_empty(cls, facts: list[str]) -> list[str]:
+        if not facts:
+            raise ValueError("an answer key needs at least one fact")
+        return facts
+
+    @field_validator("facts", "not_in_code")
+    @classmethod
+    def _no_blank_lines(cls, lines: list[str]) -> list[str]:
+        if any(not line.strip() for line in lines):
+            raise ValueError("a fact is blank")
+        return [line.strip() for line in lines]
+
+
+def load_key(path: Path) -> AnswerKey:
+    try:
+        key = AnswerKey.model_validate(yaml.safe_load(path.read_text()))
+    except (OSError, yaml.YAMLError, ValidationError) as error:
+        raise InvalidKeyError(f"cannot read answer key {path}: {error}") from error
+    if key.program_id != path.stem:
+        raise InvalidKeyError(f"{path.name}: program_id '{key.program_id}' differs from file name")
+    return key
+
+
+def load_keys(directory: Path) -> dict[str, AnswerKey]:
+    return {key.program_id: key for key in map(load_key, sorted(directory.glob("*.yaml")))}
 
 
 @dataclass(frozen=True)
@@ -32,7 +73,7 @@ class NliChecker:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-        cache = str(paths.models_dir() / "huggingface")
+        cache = str(common.models_dir() / "huggingface")
         self._torch = torch
         self._tokenizer = AutoTokenizer.from_pretrained(model_name, cache_dir=cache)
         self._model = AutoModelForSequenceClassification.from_pretrained(
@@ -111,3 +152,32 @@ def decide(
         p_neutral=deciding_fact.p_neutral,
         p_contra=deciding_fact.p_contra,
     )
+
+
+def tfidf_support_scores(claims: Sequence[str], facts: Sequence[str]) -> np.ndarray:
+    if not claims:
+        raise ValueError("no claims were provided")
+    if not facts or any(not fact.strip() for fact in facts):
+        raise ValueError("the key needs at least one non-empty fact")
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+    matrix = vectorizer.fit_transform([*facts, *claims])
+    return cosine_similarity(matrix[len(facts) :], matrix[: len(facts)]).max(axis=1)
+
+
+def label_by_threshold(scores: Sequence[float], threshold: float) -> list[str]:
+    return [SUPPORTED if score >= threshold else UNSUPPORTED for score in scores]
+
+
+def unsupported_levels(claims: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
+    merged = claims[["claim_id", "clip_id"]].merge(labels[["claim_id", "label"]], on="claim_id")
+    if len(merged) != len(claims):
+        missing = sorted(set(claims["claim_id"]) - set(merged["claim_id"]))
+        raise ValueError(f"claims without a label: {missing}")
+    grouped = merged.groupby("clip_id")["label"]
+    table = pd.DataFrame(
+        {
+            "n_claims": grouped.size(),
+            "unsupported_level": grouped.apply(lambda s: float((s != SUPPORTED).mean())),
+        }
+    )
+    return table.reset_index()

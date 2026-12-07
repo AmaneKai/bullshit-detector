@@ -5,8 +5,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pandas as pd
-from uc_core.metrics import accuracy, cohen_kappa, f1_per_class
-from uc_core.schemas import CLAIM_LABELS, SUPPORTED
+from uc_core.scoring import accuracy, cohen_kappa, f1_per_class
+from uc_core.tables import CLAIM_LABELS, SUPPORTED
 
 from uc_language.nli import PairScore, decide
 

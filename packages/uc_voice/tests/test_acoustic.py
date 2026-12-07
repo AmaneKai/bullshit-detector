@@ -1,9 +1,12 @@
 import numpy as np
 import pytest
-from uc_core.config import SAMPLE_RATE_HZ
-from uc_core.errors import InvalidAudioError
-from uc_voice.acoustic import extract_acoustic_features
-from uc_voice.preprocess import cut_windows, load_waveform, validate_waveform
+from uc_core.common import SAMPLE_RATE_HZ, InvalidAudioError
+from uc_voice.acoustic import (
+    cut_windows,
+    extract_acoustic_features,
+    load_waveform,
+    validate_waveform,
+)
 
 TONE_HZ = 220
 

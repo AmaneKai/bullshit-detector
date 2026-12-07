@@ -15,23 +15,19 @@ members = ["packages/*"]
 dev = [
     "pytest",
     "ruff",
-    "jupytext",
     "uc-core",
     "uc-voice",
     "uc-language",
-    "uc-study",
 ]
 
 [tool.uv.sources]
 uc-core = { workspace = true }
 uc-voice = { workspace = true }
 uc-language = { workspace = true }
-uc-study = { workspace = true }
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -42,7 +38,6 @@ testpaths = [
     "packages/uc_core/tests",
     "packages/uc_voice/tests",
     "packages/uc_language/tests",
-    "packages/uc_study/tests",
 ]
 addopts = "-m 'not slow' --import-mode=importlib"
 markers = ["slow: tests that load or download models (deselected by default)"]

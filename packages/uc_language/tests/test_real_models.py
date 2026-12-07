@@ -2,8 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from uc_language.keys import load_key
-from uc_language.nli import NliChecker, decide, pair_scores
+from uc_language.nli import NliChecker, decide, load_key, pair_scores
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

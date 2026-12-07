@@ -1,5 +1,43 @@
+from pathlib import Path
+
+import pandas as pd
 import pytest
-from uc_language.nli import PairScore, decide, pair_scores
+from uc_core.common import InvalidKeyError
+from uc_language.nli import (
+    PairScore,
+    decide,
+    label_by_threshold,
+    load_key,
+    load_keys,
+    pair_scores,
+    tfidf_support_scores,
+    unsupported_levels,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_key_loads_from_the_fixture() -> None:
+    key = load_key(FIXTURES / "rainfall.yaml")
+    assert key.program_id == "rainfall"
+    assert len(key.facts) == 2
+
+
+def test_load_keys_indexes_by_program_id() -> None:
+    assert set(load_keys(FIXTURES)) == {"rainfall"}
+
+
+def test_file_name_must_match_program_id(tmp_path) -> None:
+    (tmp_path / "other.yaml").write_text("program_id: rainfall\nfacts: [It loops once.]\n")
+    with pytest.raises(InvalidKeyError):
+        load_key(tmp_path / "other.yaml")
+
+
+@pytest.mark.parametrize("body", ["program_id: p\nfacts: []\n", "program_id: p\nfacts: ['  ']\n"])
+def test_empty_or_blank_facts_are_rejected(tmp_path, body) -> None:
+    (tmp_path / "p.yaml").write_text(body)
+    with pytest.raises(InvalidKeyError):
+        load_key(tmp_path / "p.yaml")
 
 
 class FakeScorer:
@@ -80,3 +118,44 @@ def test_pair_scores_marks_not_in_code_scores() -> None:
     scorer = FakeScorer({("f1", "claim"): (0.9, 0.05, 0.05), ("n1", "claim"): (0.01, 0.04, 0.95)})
     scores = pair_scores(scorer, "claim", ["f1"], ["n1"])
     assert [s.from_not_in_code for s in scores] == [False, True]
+
+
+FACTS = ["It stops reading when the sentinel value appears.", "Later values are not counted."]
+
+
+def test_claim_that_repeats_a_fact_scores_higher_than_an_unrelated_claim() -> None:
+    scores = tfidf_support_scores(
+        ["It stops reading at the sentinel value.", "It sorts the list by date."], FACTS
+    )
+    assert scores[0] > scores[1]
+
+
+def test_empty_inputs_are_rejected() -> None:
+    with pytest.raises(ValueError):
+        tfidf_support_scores([], FACTS)
+    with pytest.raises(ValueError):
+        tfidf_support_scores(["a claim here"], [" "])
+
+
+def test_threshold_labels() -> None:
+    assert label_by_threshold([0.1, 0.5], 0.5) == ["unsupported", "supported"]
+
+
+def test_level_is_the_share_of_claims_not_supported() -> None:
+    claims = pd.DataFrame({"claim_id": ["a", "b", "c", "d"], "clip_id": ["x", "x", "x", "y"]})
+    labels = pd.DataFrame(
+        {
+            "claim_id": ["a", "b", "c", "d"],
+            "label": ["supported", "unsupported", "contradicted", "supported"],
+        }
+    )
+    table = unsupported_levels(claims, labels).set_index("clip_id")
+    assert table.loc["x", "unsupported_level"] == pytest.approx(2 / 3)
+    assert table.loc["x", "n_claims"] == 3
+    assert table.loc["y", "unsupported_level"] == 0.0
+
+
+def test_a_claim_without_a_label_is_rejected() -> None:
+    claims = pd.DataFrame({"claim_id": ["a"], "clip_id": ["x"]})
+    with pytest.raises(ValueError):
+        unsupported_levels(claims, pd.DataFrame({"claim_id": [], "label": []}))

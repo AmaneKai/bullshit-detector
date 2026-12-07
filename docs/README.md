@@ -43,7 +43,7 @@ The study has 4 to 5 participants and two rounds each. Researchers record audio 
 1. Install [uv](https://docs.astral.sh/uv/).
 2. Run `uv sync --all-packages`.
 3. Run `uv run pytest` to run the fast tests.
-4. Run `uv run uc-study --help` to see the experiment commands.
+4. Run `uv run uc-language --help` and `uv run uc-voice --help` to see the commands.
 
 Models download on first use. The repository stores no models and no data.
 
@@ -51,21 +51,19 @@ Models download on first use. The repository stores no models and no data.
 
 | Path | Content |
 |---|---|
-| `packages/uc_core` | Shared schemas, paths, table I/O, metrics, run metadata |
+| `packages/uc_core` | Shared schemas, paths, table I/O, metrics, fusion |
 | `packages/uc_voice` | Voice branch (Team V) |
 | `packages/uc_language` | Language branch (Team L) |
-| `packages/uc_study` | Fusion, ablations, reports, experiment runner |
 | `configs/` | One YAML file per experiment |
 | `experiments/` | One folder per run. Git tracks config and metrics only |
-| `notebooks/` | Exploration only |
 | `data/`, `models/` | Not in git |
 | `docs/design/` | Pipeline, protocol, annotation guide, evaluation plan, limitations |
 | `docs/decisions/` | One file per decision |
 
 ## Status
 
-The repository is initialized. The modules are stubs with documented jobs. No experiment has run.
-The first experiments are E1 to E6 in the backlog of the initialization brief.
+The language branch runs from session audio to claims and the NLI check. The voice branch extracts features.
+Team V has not built the per-participant normalization or the ridge model yet. No study experiment has run.
 
 ## How to cite
 

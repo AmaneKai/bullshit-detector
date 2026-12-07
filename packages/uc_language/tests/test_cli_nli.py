@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 from typer.testing import CliRunner
-from uc_core.io import write_table
+from uc_core.tables import write_table
 from uc_language import cli
 
 FIXTURES = Path(__file__).parent / "fixtures"

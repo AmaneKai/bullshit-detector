@@ -7,42 +7,30 @@ from typing import Annotated
 import pandas as pd
 import typer
 import yaml
-from uc_core import paths
-from uc_core.io import read_table, write_table
+from uc_core import common
+from uc_core.tables import read_table, write_table
 
 from uc_language import config
 from uc_language.annotation import consensus, sweep_thresholds
-from uc_language.claims import claims_from_words
-from uc_language.keys import load_keys
-from uc_language.nli import NliChecker, pair_scores
-from uc_language.sessions import (
+from uc_language.audio import (
     cut_clips,
     decode_session,
     read_wav,
     transcript_lines,
+    words_for,
     write_wav,
 )
-from uc_language.transcribe import words_for
+from uc_language.claims import claims_from_words
+from uc_language.nli import NliChecker, load_keys, pair_scores
 
 app = typer.Typer(
     help="Language branch (Team L): transcript to Unsupported Level.", no_args_is_help=True
 )
 
-MODULES = [
-    "sessions",
-    "transcribe",
-    "claims",
-    "keys",
-    "nli",
-    "baseline",
-    "unsupported",
-    "annotation",
-]
-
 
 def resolve(path: str | Path) -> Path:
     path = Path(path)
-    return path if path.is_absolute() else paths.repo_root() / path
+    return path if path.is_absolute() else common.repo_root() / path
 
 
 def read_input(inputs: dict, name: str, table: str) -> pd.DataFrame:
@@ -54,14 +42,8 @@ def main() -> None:
     pass
 
 
-@app.command("modules", help="Print the modules of this package.")
-def list_modules() -> None:
-    for module in MODULES:
-        typer.echo(module)
-
-
 def repo_relative(path: Path) -> str:
-    root = paths.repo_root()
+    root = common.repo_root()
     return str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
 
 
@@ -126,7 +108,7 @@ def run_transcribe(
     clips_table = read_table(resolve(clips), "clips")
     words = words_for(
         ((row.clip_id, resolve(row.audio_path)) for row in clips_table.itertuples()),
-        paths.interim_dir() / "transcripts.json",
+        common.interim_dir() / "transcripts.json",
     )
     word_rows = [w.model_dump() for items in words.values() for w in items]
     claim_rows = [

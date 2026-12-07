@@ -3,7 +3,36 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from uc_core.config import ProjectConfig
+from pydantic import BaseModel
+
+SAMPLE_RATE_HZ = 16000
+
+
+class ProjectConfig(BaseModel):
+    data_dir: str = "data"
+    models_dir: str = "models"
+    experiments_dir: str = "experiments"
+    configs_dir: str = "configs"
+
+
+class PipelineError(Exception):
+    pass
+
+
+class InvalidAudioError(PipelineError):
+    pass
+
+
+class TranscriptionError(PipelineError):
+    pass
+
+
+class CacheError(PipelineError):
+    pass
+
+
+class InvalidKeyError(PipelineError):
+    pass
 
 
 def repo_root() -> Path:

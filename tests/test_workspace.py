@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-PACKAGES = ["uc_voice", "uc_language", "uc_study"]
+PACKAGES = ["uc_voice", "uc_language"]
 ROOT = Path(__file__).resolve().parents[1] / "packages"
 
 

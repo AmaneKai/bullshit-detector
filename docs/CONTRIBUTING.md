@@ -1,7 +1,7 @@
 # Contributing
 
 Two teams share this repository. Team V owns `uc_voice`. Team L owns `uc_language`.
-Both teams review `uc_core` and `uc_study`.
+Both teams review `uc_core`.
 
 ## Style rules for every file in `docs/`
 
@@ -23,7 +23,7 @@ Both teams review `uc_core` and `uc_study`.
 2. Install ffmpeg. On macOS, run `brew install ffmpeg`. The `session` and `transcribe` commands use it to decode audio.
 3. Run `uv sync --all-packages`.
 4. Run `uv run pytest` and `uv run ruff check`.
-5. Run `uv run uc-core paths` to see where data and models go.
+5. Read `data/README.md` to see where data goes. Models download to `models/`.
 
 Models download on first use. Allow time and disk space for the first run of each command.
 
@@ -48,10 +48,10 @@ Warning: keep recordings, transcripts and clips out of git. Git already ignores 
 7. Listen to the start and the end of each clip. If a cut clips a word, fix `segments.csv` and run step 6 again.
 8. Run `uv run uc-language transcribe --clips data/interim/clips.csv --out data/interim`. It writes `words.csv` and `claims.csv`.
 9. Run `uv run uc-voice analyze`. It writes `windows.csv` and `clip_features_raw.csv`.
-10. Write one answer key per program in `data/keys/<program_id>.yaml`. Copy the starting files from `code-snippets/`. The key format is in `docs/design/pipeline.md`.
+10. Write one answer key per program in `data/keys/<program_id>.yaml`. The key format is in `docs/design/pipeline.md`.
 11. Tag the claims by following `docs/design/annotation-guide.md`. The commands that export the claim sheet and load the tags are not built yet.
 12. Change the input paths in `configs/nli-threshold-sweep.yaml` to end in `.csv`, because the commands write CSV files.
-13. Run `uv run uc-study run configs/nli-threshold-sweep.yaml`.
+13. Run `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
 
 A round is the order of an answer within a session (see `docs/decisions/0002-round-meaning.md`).
 A participant ID looks like `P03`. Never use a name.
@@ -80,7 +80,7 @@ Warning: never commit data, models or secrets.
 ## Review rules
 
 1. A team merges its own package without review from the other team.
-2. A change to `uc_core` or `uc_study` needs one reviewer from each team.
+2. A change to `uc_core` needs one reviewer from each team.
 3. A change to a table contract needs a decision file in `docs/decisions/`.
 4. Each team keeps its own `tests/` and runs them before it opens a pull request.
 
@@ -93,11 +93,10 @@ Write `type: short message`. The types are `feat`, `fix`, `docs`, `test`, `chore
 1. Packages import only `uc_core`. They never import each other.
 2. Write type hints everywhere.
 3. Mark tests that load models with `@pytest.mark.slow`. Run them with `uv run pytest -m slow`.
-4. Review the `.py` file of a notebook, not the `.ipynb` file. Pair notebooks with `jupytext`.
-5. Write code that explains itself. Choose names that state the job. Write no comments and no docstrings.
-6. Nest control flow at most 3 levels deep. Extract a function when a block grows deeper.
-7. Write each rule once (DRY). Put shared constants in `uc_core` or in the package `config.py`.
-8. Record the reason for a rule in `docs/`, not in the code. `tests/test_style.py` checks rules 5 and 6.
+4. Write code that explains itself. Choose names that state the job. Write no comments and no docstrings.
+5. Nest control flow at most 3 levels deep. Extract a function when a block grows deeper.
+6. Write each rule once (DRY). Put shared constants in `uc_core` or in the package `config.py`.
+7. Record the reason for a rule in `docs/`, not in the code. Reviewers check rules 4 and 5.
 
 ## Data rules
 
@@ -108,10 +107,8 @@ Write `type: short message`. The types are `feat`, `fix`, `docs`, `test`, `chore
 ## How to add an experiment
 
 1. Write a config in `configs/`, for example `configs/nli-threshold-sweep.yaml`.
-2. Run `uv run uc-study run configs/nli-threshold-sweep.yaml`.
-3. Check that the runner wrote `experiments/<date>-<name>/`.
-4. Commit the config and `metrics.json`. Git ignores large outputs.
-5. Compare runs with `uv run uc-study report experiments/`.
-6. Write the findings in `docs/design/evaluation-plan.md`, not in the notebook.
+2. Run the stage with `--config` and an `--out` folder, for example `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
+3. Commit the config and the small metrics files. Git ignores large outputs.
+4. Write the findings in `docs/design/evaluation-plan.md`.
 
 Never edit a finished run folder. Change the config to change the experiment.

@@ -2,10 +2,10 @@ import math
 
 import pandas as pd
 import pytest
-from uc_core.io import read_table, write_table
-from uc_core.metrics import (
+from uc_core.scoring import (
     accuracy,
     cohen_kappa,
+    compute_scores,
     f1_per_class,
     mae,
     pearson_r,
@@ -13,7 +13,7 @@ from uc_core.metrics import (
     safe_auc,
     weighted_kappa,
 )
-from uc_core.schemas import TABLES
+from uc_core.tables import TABLES, read_table, write_table
 
 
 def test_all_contract_tables_exist() -> None:
@@ -78,3 +78,11 @@ def test_auc_is_nan_when_one_class_is_present() -> None:
 def test_auc_rejects_mismatched_lengths() -> None:
     with pytest.raises(ValueError):
         safe_auc([True, False], [0.5])
+
+
+def test_bullshit_score_is_product() -> None:
+    conf = pd.DataFrame({"clip_id": ["a", "b"], "confidence_pred": [0.8, 0.5]})
+    uns = pd.DataFrame({"clip_id": ["a"], "unsupported_level": [0.5]})
+    scores = compute_scores(conf, uns)
+    assert list(scores["clip_id"]) == ["a"]
+    assert scores["bullshit_score"].iloc[0] == pytest.approx(0.4)
