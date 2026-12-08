@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import json
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -94,6 +95,39 @@ class NliChecker:
         with self._torch.no_grad():
             scores = self._torch.softmax(self._model(**encoded).logits, dim=-1)[0]
         return dict(zip(self.labels, scores.tolist(), strict=True))
+
+
+class CachedScorer:
+    """Remember every NLI result on disk, so a rerun only scores new pairs.
+
+    The model loads only when a pair is missing from the cache.
+    """
+
+    SAVE_EVERY = 50
+
+    def __init__(self, factory: Callable[[], Scorer], path: Path, model_name: str) -> None:
+        self._factory, self._scorer, self.path, self.model_name = factory, None, path, model_name
+        payload = json.loads(path.read_text()) if path.is_file() else {}
+        self._scores: dict[str, dict[str, float]] = (
+            payload.get("scores", {}) if payload.get("model") == model_name else {}
+        )
+        self._unsaved = 0
+
+    def probabilities(self, premise: str, hypothesis: str) -> Mapping[str, float]:
+        key = f"{premise}\u241f{hypothesis}"
+        if key not in self._scores:
+            if self._scorer is None:
+                self._scorer = self._factory()
+            self._scores[key] = dict(self._scorer.probabilities(premise, hypothesis))
+            self._unsaved += 1
+            if self._unsaved >= self.SAVE_EVERY:
+                self.save()
+        return self._scores[key]
+
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps({"model": self.model_name, "scores": self._scores}))
+        self._unsaved = 0
 
 
 def score_pair(scorer: Scorer, premise: str, claim: str, from_not_in_code: bool) -> PairScore:

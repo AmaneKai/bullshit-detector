@@ -152,6 +152,18 @@ def test_only_missing_clips_are_transcribed(tmp_path) -> None:
     assert set(result) == {"a", "b"}
 
 
+def test_new_audio_under_an_old_clip_id_is_transcribed_again(tmp_path) -> None:
+    FakeTranscriber.calls = []
+    cache, clip = tmp_path / "t.json", tmp_path / "P01_r1.wav"
+    clip.write_bytes(b"old session")
+    words_for([("P01_r1", clip)], cache, FakeTranscriber)
+    words_for([("P01_r1", clip)], cache, FakeTranscriber)
+    assert FakeTranscriber.calls == ["P01_r1"]
+    clip.write_bytes(b"a different session")
+    words_for([("P01_r1", clip)], cache, FakeTranscriber)
+    assert FakeTranscriber.calls == ["P01_r1", "P01_r1"]
+
+
 def test_cache_of_another_model_counts_as_empty(tmp_path) -> None:
     cache = tmp_path / "t.json"
     write_cache(cache, "tiny.en", {"a": [Word(clip_id="a", word="x", start_s=0, end_s=1)]})
@@ -163,3 +175,30 @@ def test_corrupt_cache_is_reported(tmp_path) -> None:
     cache.write_text("{not json")
     with pytest.raises(CacheError):
         read_cache(cache, "base.en")
+
+
+def test_claim_times_map_clip_time_back_to_the_session() -> None:
+    from uc_language.audio import claim_times
+
+    segments = pd.DataFrame(
+        {
+            "session_id": ["S01", "S01"],
+            "participant_id": ["P01", "P01"],
+            "round": [2, 2],
+            "program_id": ["p6", "p6"],
+            "start_s": [100.0, 300.0],
+            "end_s": [160.0, 330.0],
+        }
+    )
+    claims = pd.DataFrame(
+        {
+            "claim_id": ["a", "b"],
+            "clip_id": ["P01_r2", "P01_r2"],
+            "text": ["x", "y"],
+            "start_s": [5.0, 65.0],
+            "end_s": [10.0, 70.0],
+        }
+    )
+    table = claim_times(claims, segments).set_index("claim_id")
+    assert table.loc["a", "start"] == "01:45"
+    assert table.loc["b", "start"] == "05:05"

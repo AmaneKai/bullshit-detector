@@ -26,6 +26,7 @@ from uc_language.annotation import (
     write_tagging_sheets,
 )
 from uc_language.audio import (
+    claim_times,
     cut_clips,
     decode_session,
     read_wav,
@@ -34,7 +35,14 @@ from uc_language.audio import (
     write_wav,
 )
 from uc_language.claims import claims_from_words
-from uc_language.nli import NliChecker, load_keys, pair_scores, unsupported_levels
+from uc_language.nli import (
+    CachedScorer,
+    NliChecker,
+    decide,
+    load_keys,
+    pair_scores,
+    unsupported_levels,
+)
 
 app = typer.Typer(
     help="Language branch (Team L): transcript to Unsupported Level.", no_args_is_help=True
@@ -150,20 +158,42 @@ def run_nli(
     claims = read_input(inputs, "claims", "claims")
     clips = read_input(inputs, "clips", "clips")
     keys = load_keys(resolve(inputs["keys"]))
-    human, pending = consensus(read_input(inputs, "human", "claim_human"))
+    human_path = resolve(inputs["human"])
+    if human_path.is_file():
+        human, pending = consensus(read_table(human_path, "claim_human"))
+    else:
+        human, pending = pd.DataFrame(columns=["claim_id", "label"]), []
     if pending:
         typer.echo(f"{len(pending)} claims need a tie-breaker and are left out of the metrics")
     with_program = claims.merge(clips[["clip_id", "program_id"]], on="clip_id")
     unknown = sorted(set(with_program["program_id"]) - set(keys))
     if unknown:
         raise typer.BadParameter(f"no answer key for programs: {unknown}")
-    scorer = NliChecker(cfg.get("model", {}).get("checkpoint", config.NLI_MODEL))
-    scores = {
-        row.claim_id: pair_scores(
-            scorer, row.text, keys[row.program_id].facts, keys[row.program_id].not_in_code
+    checkpoint = cfg.get("model", {}).get("checkpoint", config.NLI_MODEL)
+    scorer = CachedScorer(
+        lambda: NliChecker(checkpoint), common.interim_dir() / "nli_scores.json", checkpoint
+    )
+    scores = {}
+    for number, row in enumerate(with_program.itertuples(), start=1):
+        key = keys[row.program_id]
+        scores[row.claim_id] = pair_scores(scorer, row.text, key.facts, key.not_in_code)
+        if number % 25 == 0 or number == len(with_program):
+            typer.echo(f"scored {number} of {len(with_program)} claims")
+    scorer.save()
+    out.mkdir(parents=True, exist_ok=True)
+
+    if human.empty:
+        threshold = config.ENTAILMENT_THRESHOLD
+        table = pd.DataFrame(
+            [decide(claim_id, s, threshold).model_dump() for claim_id, s in scores.items()]
         )
-        for row in with_program.itertuples()
-    }
+        levels = unsupported_levels(claims, table)
+        write_table(table, out / f"claim_nli_{threshold}.csv", "claim_nli")
+        write_table(levels, out / "unsupported.csv", "unsupported")
+        typer.echo(f"PREVIEW: no human tags yet, so no metrics. Threshold {threshold}.")
+        typer.echo(levels.round(3).to_string(index=False))
+        return
+
     metrics, tables = sweep_thresholds(scores, human, cfg["sweep"]["entailment_threshold"])
     baseline = tfidf_sweep(
         with_program,
@@ -174,7 +204,6 @@ def run_nli(
     best = best_threshold(metrics, "entailment_threshold")
     levels = unsupported_levels(claims, tables[best])
 
-    out.mkdir(parents=True, exist_ok=True)
     metrics.to_csv(out / "sweep.csv", index=False)
     (out / "sweep.json").write_text(json.dumps(metrics.to_dict("records"), indent=2) + "\n")
     baseline.to_csv(out / "baseline_tfidf.csv", index=False)
@@ -194,6 +223,27 @@ def run_nli(
     else:
         typer.echo("(some claims have no final human tag, so the human column is left out)")
     typer.echo(levels.round(3).to_string(index=False))
+
+
+@app.command(
+    "claim-times",
+    help="Write where each claim sits in its session recording (session and mm:ss).",
+)
+def run_claim_times(
+    claims: Annotated[Path, typer.Option(help="Path to the claims table.")] = Path(
+        "data/interim/claims.csv"
+    ),
+    segments: Annotated[Path, typer.Option(help="CSV of segments used by cut.")] = Path(
+        "data/interim/segments.csv"
+    ),
+    out: Annotated[Path, typer.Option(help="Path of the output CSV.")] = Path(
+        "data/labels/claim_times.csv"
+    ),
+) -> None:
+    table = claim_times(read_table(resolve(claims), "claims"), pd.read_csv(resolve(segments)))
+    resolve(out).parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(resolve(out), index=False)
+    typer.echo(f"{len(table)} claims written to {resolve(out)}")
 
 
 @app.command(

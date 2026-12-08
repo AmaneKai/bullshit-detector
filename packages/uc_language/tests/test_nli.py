@@ -159,3 +159,24 @@ def test_a_claim_without_a_label_is_rejected() -> None:
     claims = pd.DataFrame({"claim_id": ["a"], "clip_id": ["x"]})
     with pytest.raises(ValueError):
         unsupported_levels(claims, pd.DataFrame({"claim_id": [], "label": []}))
+
+
+def test_cached_scorer_loads_the_model_only_for_new_pairs(tmp_path) -> None:
+    from uc_language.nli import CachedScorer
+
+    calls = []
+
+    class Counting:
+        def probabilities(self, premise: str, hypothesis: str) -> dict[str, float]:
+            calls.append((premise, hypothesis))
+            return {"entailment": 0.7, "neutral": 0.2, "contradiction": 0.1}
+
+    path = tmp_path / "scores.json"
+    first = CachedScorer(Counting, path, "m")
+    first.probabilities("fact", "claim")
+    first.save()
+    again = CachedScorer(lambda: pytest.fail("the model must not load"), path, "m")
+    assert again.probabilities("fact", "claim")["entailment"] == 0.7
+    assert len(calls) == 1
+    assert CachedScorer(Counting, path, "other-model").probabilities("fact", "claim")
+    assert len(calls) == 2

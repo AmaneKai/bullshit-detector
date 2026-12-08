@@ -94,3 +94,48 @@ def test_collect_tags_sends_only_real_disagreements_to_the_tiebreaker(tmp_path) 
     assert list(pd.read_csv(tmp_path / "tags_A3.csv")["claim_id"]) == ["c2"]
     result = CliRunner().invoke(cli.app, args)
     assert not (tmp_path / "tags_A3_2.csv").exists()
+
+
+def test_nli_without_human_tags_writes_a_preview(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("UC_ROOT", str(tmp_path))
+    monkeypatch.setattr(cli, "NliChecker", FakeChecker)
+    claims = pd.read_csv(FIXTURES / "prototype_claims.csv")
+    write_table(
+        claims.assign(clip_id="P01_r1", start_s=0.0, end_s=1.0)[
+            ["claim_id", "clip_id", "text", "start_s", "end_s"]
+        ],
+        tmp_path / "claims.csv",
+        "claims",
+    )
+    clips = pd.DataFrame(
+        {
+            "clip_id": ["P01_r1"],
+            "participant_id": "P01",
+            "round": 1,
+            "program_id": "rainfall",
+            "audio_path": "x.wav",
+            "duration_s": 5.0,
+        }
+    )
+    write_table(clips, tmp_path / "clips.csv", "clips")
+    config = tmp_path / "cfg.yaml"
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "inputs": {
+                    "claims": "claims.csv",
+                    "clips": "clips.csv",
+                    "keys": str(FIXTURES),
+                    "human": "missing.csv",
+                },
+                "sweep": {"entailment_threshold": [0.5]},
+            }
+        )
+    )
+    out = tmp_path / "out"
+    result = CliRunner().invoke(cli.app, ["nli", "--config", str(config), "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert "PREVIEW" in result.output
+    assert list(pd.read_csv(out / "unsupported.csv")["clip_id"]) == ["P01_r1"]
+    assert not (out / "sweep.csv").exists()
+    assert (tmp_path / "data" / "interim" / "nli_scores.json").exists()

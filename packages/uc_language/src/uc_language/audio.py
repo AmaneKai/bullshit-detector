@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import wave
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -132,6 +133,45 @@ def cut_clips(
     return table, joined
 
 
+def session_time(segments: pd.DataFrame, clip_id: str, clip_s: float) -> tuple[str, float]:
+    """Map a time inside a clip back to (session_id, seconds into the session recording)."""
+    rows = segments[
+        segments.apply(lambda r: clip_id_for(r.participant_id, int(r["round"])) == clip_id, axis=1)
+    ].sort_values("start_s")
+    if rows.empty:
+        raise PipelineError(f"no segment belongs to clip {clip_id}")
+    elapsed = 0.0
+    for row in rows.itertuples():
+        length = row.end_s - row.start_s
+        if clip_s < elapsed + length:
+            return row.session_id, row.start_s + clip_s - elapsed
+        elapsed += length
+    last = rows.iloc[-1]
+    return last.session_id, float(last.end_s)
+
+
+def mmss(seconds: float) -> str:
+    whole = int(seconds)
+    return f"{whole // 60:02d}:{whole % 60:02d}"
+
+
+def claim_times(claims: pd.DataFrame, segments: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for claim in claims.itertuples():
+        session, start = session_time(segments, claim.clip_id, claim.start_s)
+        _, end = session_time(segments, claim.clip_id, max(claim.end_s - 0.01, claim.start_s))
+        rows.append(
+            {
+                "claim_id": claim.claim_id,
+                "session_id": session,
+                "start": mmss(start),
+                "end": mmss(end),
+                "text": claim.text,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 class Transcriber:
     def __init__(self, model_size: str = config.WHISPER_MODEL) -> None:
         self.model_size = model_size
@@ -184,13 +224,31 @@ def read_cache(cache_path: Path, model_size: str) -> dict[str, list[Word]]:
         raise CacheError(f"transcript cache is unreadable, delete {cache_path}: {error}") from error
 
 
-def write_cache(cache_path: Path, model_size: str, words: dict[str, list[Word]]) -> None:
+def write_cache(
+    cache_path: Path,
+    model_size: str,
+    words: dict[str, list[Word]],
+    audio: Mapping[str, str | None] | None = None,
+) -> None:
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "model": model_size,
         "words": {clip_id: [w.model_dump() for w in items] for clip_id, items in words.items()},
+        "audio": dict(audio or {}),
     }
     cache_path.write_text(json.dumps(payload, indent=1))
+
+
+def cached_audio(cache_path: Path) -> dict[str, str | None]:
+    """Fingerprints of the audio each cached transcript came from."""
+    if not cache_path.is_file():
+        return {}
+    return dict(json.loads(cache_path.read_text()).get("audio", {}))
+
+
+def fingerprint(path: Path) -> str | None:
+    """SHA-1 of the audio file, so a cut with the same clip ID but new audio is not reused."""
+    return hashlib.sha1(path.read_bytes()).hexdigest() if path.is_file() else None
 
 
 def words_for(
@@ -201,10 +259,17 @@ def words_for(
     clips = list(clips)
     model_size = config.WHISPER_MODEL
     cached = read_cache(cache_path, model_size)
-    missing = [(clip_id, path) for clip_id, path in clips if clip_id not in cached]
+    audio = cached_audio(cache_path) if cached else {}
+    current = {clip_id: fingerprint(path) for clip_id, path in clips}
+    missing = [
+        (clip_id, path)
+        for clip_id, path in clips
+        if clip_id not in cached or clip_id not in audio or audio[clip_id] != current[clip_id]
+    ]
     if missing:
         transcriber = transcriber_factory()
         for clip_id, path in missing:
             cached[clip_id] = transcriber.transcribe(path, clip_id)
-        write_cache(cache_path, transcriber.model_size, cached)
+            audio[clip_id] = current[clip_id]
+        write_cache(cache_path, transcriber.model_size, cached, audio)
     return {clip_id: cached[clip_id] for clip_id, _ in clips}
