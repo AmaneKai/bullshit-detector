@@ -190,12 +190,19 @@ def sweep_thresholds(
     human: pd.DataFrame,
     thresholds: Sequence[float],
     contradiction_threshold: float = 0.5,
+    use_not_in_code: bool = True,
 ) -> tuple[pd.DataFrame, dict[float, pd.DataFrame]]:
     tables: dict[float, pd.DataFrame] = {}
     rows = []
     for threshold in thresholds:
         decided = [
-            decide(claim_id, claim_scores, threshold, contradiction_threshold).model_dump()
+            decide(
+                claim_id,
+                claim_scores,
+                threshold,
+                contradiction_threshold,
+                use_not_in_code=use_not_in_code,
+            ).model_dump()
             for claim_id, claim_scores in scores.items()
         ]
         tables[threshold] = pd.DataFrame(decided)

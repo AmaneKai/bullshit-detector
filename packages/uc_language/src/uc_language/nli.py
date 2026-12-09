@@ -162,7 +162,10 @@ def decide(
     entailment_threshold: float = config.ENTAILMENT_THRESHOLD,
     contradiction_threshold: float = config.CONTRADICTION_THRESHOLD,
     not_in_code_threshold: float = config.NOT_IN_CODE_THRESHOLD,
+    use_not_in_code: bool = True,
 ) -> ClaimNli:
+    if not use_not_in_code:
+        scores = [score for score in scores if not score.from_not_in_code]
     key_scores = [score for score in scores if not score.from_not_in_code]
     negative_scores = [score for score in scores if score.from_not_in_code]
     if not key_scores:

@@ -195,6 +195,9 @@ def run_nli(
         return
 
     metrics, tables = sweep_thresholds(scores, human, cfg["sweep"]["entailment_threshold"])
+    ablation, _ = sweep_thresholds(
+        scores, human, cfg["sweep"]["entailment_threshold"], use_not_in_code=False
+    )
     baseline = tfidf_sweep(
         with_program,
         keys,
@@ -206,6 +209,7 @@ def run_nli(
 
     metrics.to_csv(out / "sweep.csv", index=False)
     (out / "sweep.json").write_text(json.dumps(metrics.to_dict("records"), indent=2) + "\n")
+    ablation.to_csv(out / "sweep_without_not_in_code.csv", index=False)
     baseline.to_csv(out / "baseline_tfidf.csv", index=False)
     for threshold, table in tables.items():
         write_table(table, out / f"claim_nli_{threshold}.csv", "claim_nli")
@@ -213,6 +217,8 @@ def run_nli(
 
     typer.echo("NLI:")
     typer.echo(metrics.round(3).to_string(index=False))
+    typer.echo("NLI without the not_in_code rule:")
+    typer.echo(ablation.round(3).to_string(index=False))
     typer.echo("TF-IDF baseline:")
     typer.echo(baseline.round(3).to_string(index=False))
     typer.echo(f"Unsupported Level per clip, NLI at threshold {best} (highest kappa):")

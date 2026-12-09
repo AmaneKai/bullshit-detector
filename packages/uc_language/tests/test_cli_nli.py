@@ -72,6 +72,7 @@ def test_nli_command_writes_the_sweep(tmp_path, monkeypatch) -> None:
     assert [row["entailment_threshold"] for row in sweep] == [0.5, 0.05]
     assert (out / "claim_nli_0.5.csv").exists()
     assert (out / "baseline_tfidf.csv").exists()
+    assert (out / "sweep_without_not_in_code.csv").exists()
     levels = pd.read_csv(out / "unsupported.csv")
     assert set(levels["clip_id"]) == set(claims["claim_id"])
     assert levels["unsupported_level"].between(0, 1).all()

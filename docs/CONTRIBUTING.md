@@ -55,7 +55,7 @@ Warning: keep recordings, transcripts and clips out of git. Git already ignores 
 14. After the tie-breaker fills the sheet, run step 13 again.
     When new clips arrive, run steps 11 to 14 again. Step 11 skips claims that already sit in a sheet and writes `tags_<ID>_2.csv`, `_3` and so on.
 15. Run `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
-    It writes `sweep.csv` (NLI against the humans), `baseline_tfidf.csv` (TF-IDF against the humans) and `unsupported.csv`.
+    It writes `sweep.csv` (NLI against the humans), `sweep_without_not_in_code.csv` (the same sweep with the "does not" rule off), `baseline_tfidf.csv` (TF-IDF against the humans) and `unsupported.csv`.
     `unsupported.csv` holds the Unsupported Level per clip at the threshold with the highest kappa. Give it to Team V.
 
 A round is the order of an answer within a session (see `docs/decisions/0002-round-meaning.md`).

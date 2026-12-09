@@ -69,6 +69,13 @@ def test_label_is_contradicted_when_no_fact_supports_and_one_conflicts() -> None
     assert decide("c1", scores).label == "contradicted"
 
 
+def test_not_in_code_rule_can_be_switched_off() -> None:
+    key_fact = PairScore(0.9, 0.05, 0.05)
+    negative = PairScore(0.01, 0.01, 0.98, from_not_in_code=True)
+    assert decide("c1", [key_fact, negative]).label == "contradicted"
+    assert decide("c1", [key_fact, negative], use_not_in_code=False).label == "supported"
+
+
 def test_label_is_unsupported_when_the_key_is_silent() -> None:
     assert decide("c1", [PairScore(0.01, 0.98, 0.01)]).label == "unsupported"
 
