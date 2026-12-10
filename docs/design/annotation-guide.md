@@ -36,6 +36,8 @@ Disagreements:
 
 ## Confidence rating
 
+The study did not recruit raters. This section describes a future rater study.
+
 A rater listens to a clip and scores how confident the speaker sounds. The scale is 1 to 5.
 
 | Score | Meaning |
@@ -50,11 +52,11 @@ Steps:
 
 1. Listen to the audio only. Do not read the transcript.
 2. Score the speaker's confidence, not the correctness of the content.
-3. Write the score to `ratings` with your rater ID.
+3. Write the score with your rater ID. Decision 0003 explains how to add the `ratings` table back.
 
 ## Agreement checks
 
-1. Compute weighted Cohen's kappa for each pair of raters. Team V has not built this step yet.
+1. Compute weighted Cohen's kappa for each pair of raters, once a rater study runs.
 2. Compute agreement between annotators (`uc-language collect-tags`) and between annotators and NLI (`uc-language nli`).
 3. Discuss disagreements. Revise this guide when a rule is unclear.
 

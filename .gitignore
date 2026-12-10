@@ -11,3 +11,9 @@ experiments/*/outputs/
 # Audio team notebook folder: holds participant audio, never commit
 audiosys/
 .ipynb_checkpoints/
+
+# Clip audio: keep the folders, ignore their content
+language/clipped/*
+!language/clipped/.gitkeep
+voice/clipped/*
+!voice/clipped/.gitkeep

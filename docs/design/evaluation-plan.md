@@ -46,7 +46,7 @@ With 4 to 5 participants, the team reports effects as evidence. It does not clai
 
 ## Findings
 
-`notebooks/results.ipynb` shows every result below. Run it with `uv run jupyter lab`.
+`analysis/results.ipynb` shows every result below. Run it with `uv run jupyter lab`.
 
 ### Final evaluation on participant data (E6)
 

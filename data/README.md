@@ -4,10 +4,12 @@ Git ignores this folder, except this file. Recordings are personal data.
 
 | Folder | Content |
 |---|---|
-| `raw/` | Audio recordings: `<participant_id>_r<round>.wav` |
+| `raw/` | Full session recordings, before cutting |
 | `keys/` | Answer keys: `<program_id>.yaml` |
-| `interim/` | Transcripts, claims, features |
+| `interim/` | Transcripts, claims, NLI scores, Confidence |
 | `labels/` | Rater scores, claim tags |
+
+Each branch keeps its clips in its own folder: `language/clipped/` and `voice/clipped/`. Git ignores both.
 
 Rules:
 

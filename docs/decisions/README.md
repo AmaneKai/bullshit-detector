@@ -2,10 +2,10 @@
 
 One short file per decision. Name files `NNNN-topic.md`. Each file has the sections Context, Decision and Consequences.
 
-Open decisions:
+Decisions:
 
-1. The round 2 program (one shared program).
-2. The number and names of raters and annotators.
-3. Table format: Parquet or CSV (see 0001).
-4. Whether to add a larger NLI checkpoint to the default config.
-5. A study-wide threshold for the response rule (provisional: 0.5).
+1. 0001: table format. Open. The study used CSV for every table.
+2. 0002: round means the order of an answer. Difficulty comes from `program_id`.
+3. 0003: the `windows`, `clip_features` and `ratings` contracts are removed.
+
+Settled without a file: the NLI checkpoint is `DeBERTa-v3-large`. The entailment threshold comes from the sweep.

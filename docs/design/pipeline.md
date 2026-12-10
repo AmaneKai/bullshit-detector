@@ -7,31 +7,30 @@ The column `clip_id` joins the tables.
 
 ```mermaid
 flowchart LR
-    A[clips] --> V1[uc_voice: acoustic, emotion]
-    V1 --> V2[windows]
-    V2 --> V3[per-participant normalization, clip summary]
-    V3 --> V4[clip_features]
-    R[ratings] --> V5[uc_voice: model]
-    V4 --> V5
-    V5 --> C[confidence]
-    A --> L1[uc_language: transcribe]
+    VC[voice/clipped] --> V1[voice notebook: Praat and emotion features]
+    V1 --> V2[ridge, leave one participant out]
+    V2 --> C[confidence]
+    A[clips] --> L1[uc_language: transcribe]
     L1 --> W[words]
     W --> L2[claims]
     L2 --> L3[claim_nli]
     K[answer keys] --> L3
     L3 --> L4[unsupported]
+    L3 --> F[analysis/forest.py]
+    H[claim_human] --> F
+    F --> U[unsupported_forest]
     C --> S[uc_core: fusion]
-    L4 --> S
+    U --> S
     S --> O[scores]
 ```
 
 ## Stages
 
-1. `uc_voice` loads audio, resamples it to 16 kHz mono and cuts 1-second windows.
-2. `uc_voice` extracts acoustic and emotion features and normalizes them per participant.
-3. `uc_voice` reduces windows to one vector per clip and fits ridge regression to rater scores.
+1. Team V runs `voice/participant_comparison.ipynb` on its clips in `voice/clipped/`.
+2. The notebook extracts Praat and emotion features and normalizes them per participant.
+3. The notebook trains ridge regression with leave-one-participant-out and exports Confidence per clip.
 4. `uc_language` transcribes audio, splits transcripts into claims and compares claims with the answer key.
-5. `uc_language` computes the Unsupported Level per clip.
+5. `uc_language` and `analysis/forest.py` compute the Unsupported Level per clip.
 6. `uc_core.scoring` joins both outputs and computes the Bullshit Score.
 
 ## Data contracts
@@ -46,10 +45,7 @@ Each table has one row per item. Claim labels are `supported`, `unsupported` and
 | `claim_nli` | `uc_language` | `claim_id`, `label`, `p_entail`, `p_neutral`, `p_contra` |
 | `claim_human` | `uc_language` | `claim_id`, `annotator_id`, `label` |
 | `unsupported` | `uc_language` | `clip_id`, `n_claims`, `unsupported_level` |
-| `windows` | `uc_voice` | `clip_id`, `window_idx`, feature columns |
-| `clip_features` | `uc_voice` | `clip_id`, feature columns (normalized) |
-| `ratings` | `uc_voice` | `clip_id`, `rater_id`, `score_1_5` |
-| `confidence` | `uc_voice` | `clip_id`, `fold`, `confidence_pred`, `confidence_label` |
+| `confidence` | Team V notebook | `clip_id`, `fold`, `confidence_pred`, `confidence_label` |
 | `scores` | `uc_core` | `clip_id`, `confidence`, `unsupported_level`, `bullshit_score` |
 
 `uc_core.tables` defines each table. A change to a contract needs a decision file in `docs/decisions/`.
@@ -144,43 +140,12 @@ A clip with no claims has no Unsupported Level and gets no row.
 It also reports the same scores for supported against not supported.
 `false_unsupported_rate` is the share of human-supported claims that NLI did not support.
 
-### Voice features
+### Voice notebook
 
-`uc_voice.acoustic` uses the audio only. It does not read the transcript.
-Run `uv run uc-voice analyze` to extract the features of every clip in `data/interim/clips.csv`.
-The command writes two files to `data/interim/`.
-
-| File | Content |
-|---|---|
-| `windows.csv` | One row per 1-second window: `clip_id`, `window_idx`, `t_start`, arousal, dominance, valence. |
-| `clip_features_raw.csv` | One row per clip: acoustic features and the mean and standard deviation of each emotion value. |
-
-`clip_features_raw.csv` is not normalized. Team V's notebook z-scores features within each participant.
-A window shorter than 1 second at the end of a clip stays in `windows.csv` when it lasts at least 0.5 seconds.
-
-Acoustic features per clip:
-
-| Feature | Meaning |
-|---|---|
-| `latency_s` | Time until the first sounding interval starts. |
-| `pause_count`, `total_pause_s`, `longest_pause_s` | Silences between sounding intervals. |
-| `voiced_fraction` | Share of pitch frames with a detected pitch. |
-| `pitch_mean_hz`, `pitch_sd_hz`, `pitch_range_hz` | Pitch level and spread. The range runs from the 5th to the 95th percentile. |
-| `pitch_std_semitones` | Pitch spread in semitones. It does not depend on the speaker's voice height. |
-| `intensity_mean_db`, `intensity_sd_db` | Loudness level and spread. |
-| `mfcc_1` to `mfcc_12` | Mean of each mel-frequency cepstral coefficient. |
-
-Speech rate is not built. It needs the transcript, and the acoustic features use audio only.
-
-The values follow the audio team's notebook, but they come from `librosa` and `numpy` instead of `parselmouth`.
-On three clips, the pitch mean, the intensity and the latency match the notebook within a few percent.
-The pause counts differ by up to 6 from the notebook counts, and MFCC values differ in scale.
-A silence is a stretch more than 25 dB below the loudest point of the clip.
-One loud spike can therefore raise the pause counts of a whole clip.
-
-The emotion model runs on the best device found: CUDA, then MPS, then the CPU.
-Set `UC_DEVICE=cpu` to force the CPU.
-Batches of 8 windows run about 3.7 times faster than one window at a time on an Apple GPU, with the same scores.
+`voice/participant_comparison.ipynb` is Team V's notebook. The language team does not edit it.
+Put the clips in `voice/clipped/`. Git ignores everything in that folder.
+For late fusion, set `CLIPS_TABLE` in the settings cell, as the notebook explains.
+`data/interim/clips_audioteam.csv` lists each clip with its `clip_id`. The notebook then exports `confidence.csv`.
 
 ## Analyses after the human tags
 
@@ -188,7 +153,7 @@ The team added these analyses after it saw the NLI results. The paper reports th
 
 ### Learned combination
 
-`experiments/2026-12-10-learned-combination/learned_combination.py` trains a random forest per held-out participant.
+`analysis/forest.py` trains a random forest per held-out participant.
 It never loads the NLI model. It reads the cached scores in `data/interim/nli_scores.json`.
 Each claim gets seven inputs.
 
@@ -208,12 +173,15 @@ Seed 0 gives the Unsupported Level per clip that fusion uses.
 
 Team V cut its own clips of the same answers and ran its notebook on them.
 For P02 and P03, the hard backup counts as the hard answer, as decision 0002 allows.
-Its features are computed with Praat through Parselmouth, not with `uc-voice analyze`.
+Its features are computed with Praat through Parselmouth.
 The team matched each Team V clip to its place in the session recording to assign the `clip_id`.
+Team V's clips sit in `voice/clipped/` under Team V's own file names. The language team does not rename them.
+Our configured runs of Team V's notebook sit in `data/interim/voice/runs/`. Their Confidence is in `data/interim/voice/`.
+`data/interim/clips_audioteam.csv` lists each copy with its program.
 
 ### Fusion
 
-`experiments/2026-12-10-fusion/fuse.py` joins Confidence and the Unsupported Level with `uc_core.scoring.compute_scores`.
+`analysis/fuse.py` joins Confidence and the Unsupported Level with `uc_core.scoring.compute_scores`.
 It writes `scores.csv` with one row per clip.
 It also writes `ablation.csv`, which scores audio only, text only and fused against the hard label.
-`voice_nested.py` checks other voice models, chosen by nested leave-one-participant-out.
+`analysis/voice_check.py` checks other voice models, chosen by nested leave-one-participant-out.

@@ -13,4 +13,4 @@ Pending. The provisional default is Parquet.
 
 ## Consequences
 
-The choice sets the file suffix in every config and in `uc_core.paths.table_path`.
+The choice sets the file suffix in every config.

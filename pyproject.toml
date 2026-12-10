@@ -9,26 +9,26 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["core", "language"]
 
 [dependency-groups]
 dev = [
     "pytest",
     "ruff",
     "uc-core",
-    "uc-voice",
     "uc-language",
     "jupyterlab>=4.6.7",
     "matplotlib>=3.11.2",
+    "praat-parselmouth>=0.4.7",
 ]
 
 [tool.uv.sources]
 uc-core = { workspace = true }
-uc-voice = { workspace = true }
 uc-language = { workspace = true }
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["voice"]
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -37,9 +37,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pytest.ini_options]
 testpaths = [
     "tests",
-    "packages/uc_core/tests",
-    "packages/uc_voice/tests",
-    "packages/uc_language/tests",
+    "core/tests",
+    "language/tests",
 ]
 addopts = "-m 'not slow' --import-mode=importlib"
 markers = ["slow: tests that load or download models (deselected by default)"]

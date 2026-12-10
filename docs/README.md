@@ -41,7 +41,7 @@ The participant may not say "I don't know". `docs/design/study-protocol.md` give
 1. Install [uv](https://docs.astral.sh/uv/).
 2. Run `uv sync --all-packages`.
 3. Run `uv run pytest` to run the fast tests.
-4. Run `uv run uc-language --help` and `uv run uc-voice --help` to see the commands.
+4. Run `uv run uc-language --help` to see the commands.
 
 Models download on first use. The repository stores no models and no data.
 
@@ -49,22 +49,23 @@ Models download on first use. The repository stores no models and no data.
 
 | Path | Content |
 |---|---|
-| `packages/uc_core` | Shared schemas, paths, table I/O, metrics, fusion |
-| `packages/uc_voice` | Voice branch (Team V) |
-| `packages/uc_language` | Language branch (Team L) |
+| `core/` | Shared package `uc_core`: table contracts, paths, metrics, fusion |
+| `voice/` | Voice branch (Team V): its notebook, and `clipped/` for its clips |
+| `language/` | Language branch (Team L): package `uc_language`, and `clipped/` for its clips |
 | `configs/` | One YAML file per experiment |
 | `experiments/` | One folder per run. Git tracks config and metrics only |
-| `notebooks/` | `results.ipynb` shows every result. `study.py` holds its helper functions |
-| `audiosys/` | Team V notebook and clips. Not in git, because it holds participant audio |
+| `analysis/` | Post hoc scripts, `results.ipynb` with every result, and `study.py` with its helpers |
+| `paper/` | Paper source in Typst. `docs/CONTRIBUTING.md` shows how to compile it |
 | `data/`, `models/` | Not in git |
 | `docs/design/` | Pipeline, protocol, annotation guide, evaluation plan, limitations |
 | `docs/decisions/` | One file per decision |
 
 ## Status
 
-The language branch runs from session audio to claims and the NLI check. The voice branch extracts features.
-Team V has not built the per-participant normalization or the ridge model yet. No study experiment has run.
+The study is complete. Five participants gave 12 clips and 247 claims.
+The language branch runs from session audio to the Unsupported Level. Team V's notebook gives Confidence per clip.
+`analysis/results.ipynb` shows every result. `docs/design/evaluation-plan.md` lists the findings.
 
 ## How to cite
 
-Cite the repository by name and commit hash. A paper entry will follow after the study.
+Cite the repository by name and commit hash. The paper source is in `paper/`.
