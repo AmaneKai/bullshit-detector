@@ -56,16 +56,14 @@ Each participant explained one easy and one hard program (@tab:programs). The or
   caption: [Programs used in the study.],
 ) <tab:programs>
 
-From each recording we cut one clip per round, keeping only the participant's explanation and answers to follow-up questions. We removed facilitator speech, the silent reading time and the Likert questions. We located the cut points in a timestamped transcript of the whole session and checked each cut against it, so that every clip starts and ends on the participant's own words. When a participant restarted an answer, we kept only the restart. This produced 12 clips with 38.6 minutes of speech.
+From each recording we cut one clip per round, keeping only the participant's explanation and answers to follow-up questions. We set the cut points from a timestamped transcript, so every clip starts and ends on the participant's own words. This produced 12 clips with 38.6 minutes of speech.
 
 == Language branch: Unsupported Level
 No model is trained in this branch.
 
-*Transcription.* Whisper `base.en` @radford2022whisper transcribes each clip with word timestamps. We give it a prompt containing filler words so that hesitations such as "um" are kept rather than smoothed away.
+*Transcription and claims.* Whisper `base.en` @radford2022whisper transcribes each clip, with a prompt of filler words so hesitations are kept. A rule-based splitter cuts the transcript at sentence ends and drops fillers, questions, fragments under four words and non-claims such as "let me think". Each remaining sentence is one claim: 247 in total.
 
-*Claims.* A rule-based splitter cuts the transcript at sentence ends, removes filler words, and drops questions, fragments under four words, and non-claims such as "let me think" or "I'm not sure". Every remaining sentence is one claim. The 12 clips gave 247 claims.
-
-*Answer key.* For each program we wrote an answer key by hand: 8 to 13 short, plain facts about the code, such as "The loop starts at index 1, because index 0 is already the highest so far", and 2 or 3 statements of what the code does _not_ do, such as "It does not sort the array".
+*Answer key.* For each program we wrote 8 to 13 short facts about the code, such as "The loop starts at index 1", and 2 or 3 statements of what it does _not_ do, such as "It does not sort the array".
 
 *NLI check.* We use a DeBERTa-v3-large NLI model trained on MultiNLI, FEVER, ANLI, LingNLI and WANLI (`MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`) @laurer2024 @he2023debertav3 without fine-tuning. For each claim, every key fact is a premise and the claim is the hypothesis. We add one more premise that joins all facts, so a claim that summarizes several facts can still be entailed. The model returns $p_"entail"$, $p_"neutral"$ and $p_"contra"$ for each pair. A claim is labeled in this order:
 
@@ -73,32 +71,6 @@ No model is trained in this branch.
 + _supported_ if some fact entails it with $p_"entail" >= tau$;
 + _contradicted_ if some premise contradicts it with $p_"contra" >= 0.5$;
 + _unsupported_ otherwise.
-
-Take the first claim of P01's first answer. The model finds no entailing premise, so NLI labels the claim unsupported (@fig:nli-example), although the annotators labeled it supported.
-
-#figure(
-  diagram(
-    spacing: (4mm, 5mm),
-    node-stroke: 0.5pt,
-    node-corner-radius: 2pt,
-    edge-stroke: 0.5pt,
-    node((0, 1.5), width: 22mm, align(left)[#text(size: 7pt)[Claim: "it loops to the array and finds the highest score inside the grade array"]], name: <cl>),
-    node((1, 0), width: 34mm, align(left)[#text(size: 7pt)["The loop starts at index 1 ..." \ $p_"entail" = 0.00$]], name: <f1>),
-    node((1, 1), width: 34mm, align(left)[#text(size: 7pt)["It prints the highest score ..." \ $p_"entail" = 0.00$]], name: <f2>),
-    node((1, 2), width: 34mm, align(left)[#text(size: 7pt)[All facts joined \ $p_"entail" = 0.02$]], name: <f3>),
-    node((1, 3), width: 34mm, align(left)[#text(size: 7pt)[#raw("\"It does not sort the array\"") \ $p_"contra" = 0.04$]], name: <f4>),
-    node((2, 1.5), width: 22mm, align(center)[#text(size: 6.5pt, hyphenate: false)[*unsupported* \ no premise entails it]], fill: luma(235), name: <out>),
-    edge(<cl>, <f1>, "-|>"),
-    edge(<cl>, <f2>, "-|>"),
-    edge(<cl>, <f3>, "-|>"),
-    edge(<cl>, <f4>, "-|>"),
-    edge(<f1>, <out>, "-|>"),
-    edge(<f2>, <out>, "-|>"),
-    edge(<f3>, <out>, "-|>"),
-    edge(<f4>, <out>, "-|>"),
-  ),
-  caption: [One claim checked against four of the eleven premises of its key (real scores, $tau = 0.5$). The best $p_"entail"$ over all premises is 0.02.],
-) <fig:nli-example>
 
 The Unsupported Level of a clip is
 
@@ -115,18 +87,18 @@ $ B = C times U, $ <eq:b>
 where $C in [0, 1]$ is Confidence. $B$ is continuous and uncalibrated, so we use it to rank and compare answers, not to classify them. Only a confident speaker with unsupported claims gets a high $B$. A confident and supported speaker, an unsure and unsupported one, and an unsure and supported one all get a low $B$, so we always report $C$ and $U$ beside it.
 
 == Annotation
-Two annotators (A1 and A2) independently tagged all 247 claims as supported, unsupported or contradicted against the answer key, using the same three labels as the NLI check. They judged the claim text against the key, and could open the session recording to resolve unclear transcriptions. When a claim looked true but the key did not mention it, they marked it "missing from key" and kept the tag unsupported. A third annotator (A3) tagged only the claims on which A1 and A2 disagreed, and the majority tag became the final label. We measure agreement between A1 and A2 with Cohen's kappa @cohen1960kappa and read it on the Landis and Koch scale @landis1977kappa.
+Two annotators (A1 and A2) independently tagged all 247 claims as supported, unsupported or contradicted against the answer key. They could open the session recording to resolve unclear transcriptions. When a claim looked true but the key did not mention it, they marked it "missing from key" and kept the tag unsupported. A third annotator (A3) tagged only the claims on which A1 and A2 disagreed, and the majority tag became the final label. We measure agreement between A1 and A2 with Cohen's kappa @cohen1960kappa and read it on the Landis and Koch scale @landis1977kappa.
 
 == Evaluation
 *RQ1.* We compare the NLI labels with the final human labels using accuracy, per-class F1 and Cohen's kappa. Because $U$ only separates supported from not supported, we also report binary accuracy and kappa, the false-unsupported rate (human supported, NLI not) and the false-supported rate (human not supported, NLI supported). We sweep the entailment threshold $tau$ over 0.5, 0.3, 0.1 and 0.05 and keep the value with the highest kappa. As a baseline, TF-IDF @pedregosa2011sklearn labels a claim supported when its cosine similarity to some key fact reaches a threshold, swept over 0.1 to 0.4. The agreement between A1 and A2 is a reference point for how hard the task is.
 
-*Post hoc: learned combination.* After the human labels were in, we trained a random forest @breiman2001forest, using scikit-learn @pedregosa2011sklearn, to predict the final label from seven numbers per claim: the highest and mean $p_"entail"$, the highest $p_"contra"$ and $p_"neutral"$ over the key facts, the highest $p_"contra"$ of the "does not" statements, the TF-IDF similarity and the claim length in words. We held out one participant at a time, so every prediction comes from a model that never saw that participant, and averaged over 10 random seeds. This analysis was not planned, so we report it separately. Because it matched the human labels best, its $U$ (from seed 0) is the one we use for the Bullshit Score.
+*Post hoc: learned combination.* After the human labels were in, we trained a random forest @breiman2001forest @pedregosa2011sklearn on seven numbers per claim: the highest and mean $p_"entail"$, the highest $p_"contra"$ and $p_"neutral"$, the highest $p_"contra"$ of the "does not" statements, the TF-IDF similarity and the claim length. We held out one participant at a time and averaged over 10 seeds. This analysis was not planned, so we report it separately. It matched the human labels best, so its $U$ (seed 0) feeds the Bullshit Score.
 
 *RQ2.* We also check whether each held-out participant's easy clip scores above their hard clip, and report the segment AUC: the chance that a random easy segment scores above a random hard one. Cohen's $d$ between each participant's hard and easy segments shows which features change.
 
-*RQ3.* We compare $U$, $C$ and $B$ between the easy and the hard program within each participant. With five participants, we report the direction and size of differences and make no claims of statistical significance.
+*RQ3.* We compare $U$, $C$ and $B$ between the easy and the hard program within each participant. P02 and P03 handled the main hard program well, so by our protocol they received the hard backup, which serves as their hard answer. The voice team cut its own clips of the same answers, which can span slightly more of each answer than ours. As the planned fusion baseline, we also score each branch alone. With five participants, we report the direction and size of differences and make no claims of statistical significance.
 
 *Post hoc: self-ratings.* After computing the scores, we compare them with the self-ratings: Q1 and Q2 averaged into _self-rated confidence_, Q3 and Q4 into _self-rated difficulty_. A high $B$ with low self-rated confidence suggests the speaker knew the answer was weak; with high self-rated confidence, an honest mistake. The ratings are never an input to $C$, $U$ or $B$.
 
 == Ethical considerations
-Participants joined voluntarily through a sign-up form with a data privacy notice and confirmed consent to recording at the start of each session. The facilitator told them that pauses were fine and offered to explain the hard solutions afterwards. Recordings stay in a restricted team folder, and all files and sheets use participant IDs only. The Bullshit Score is reported as evidence of a possible bluff, never as a judgment of a person.
+Participants joined voluntarily through a sign-up form with a data privacy notice and confirmed consent to recording at the start of each session. Recordings stay in a restricted team folder, and all files and sheets use participant IDs only. The Bullshit Score is reported as evidence of a possible bluff, never as a judgment of a person.

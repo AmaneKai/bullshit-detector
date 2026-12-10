@@ -2,10 +2,26 @@
 
 = Results and Analysis
 == Data
-The 12 clips hold 38.6 minutes of speech and 247 claims: P01 18 claims in 3.5 minutes, P02 121 in 15.0, P03 46 in 7.7, P04 30 in 6.0 and P05 32 in 6.4. P01, P04 and P05 explained the easy program first; P02 and P03 began with the hard one. P02 produced almost half of all claims, so pooled results lean toward P02. Participants made about 7.8 claims per minute on the easy program but only 4.9 on the hard one, likely because hard answers had more pauses and fragments.
+@tab:data summarizes the data. P02 produced almost half of all claims, so pooled results lean toward P02. Participants made 7.8 claims per minute on the easy program but 4.9 on the hard one.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    align: center,
+    stroke: 0.4pt,
+    table.header([*Participant*], [*Order*], [*Clips*], [*Speech (min)*], [*Claims*]),
+    [P01], [Easy → Hard], [2], [3.5], [18],
+    [P02], [Hard → Hard backup → Easy], [3], [15.0], [121],
+    [P03], [Hard → Easy → Hard backup], [3], [7.7], [46],
+    [P04], [Easy → Hard], [2], [6.0], [30],
+    [P05], [Easy → Hard], [2], [6.4], [32],
+    [*Total*], [], [*12*], [*38.6*], [*247*],
+  ),
+  caption: [Participants, clips and claims.],
+) <tab:data>
 
 == Agreement between annotators
-A1 and A2 gave the same label to 61.1% of the 247 claims, with Cohen's $kappa = 0.31$, which is _fair_ on the Landis and Koch scale @landis1977kappa. On the binary question that $U$ uses, supported or not, they agreed on 66.4% ($kappa = 0.33$). A3 tagged the 96 disagreements. In 5 of them all three labels differed, so those claims have no final label. Of the remaining 242 claims, 132 (55%) are supported, 97 (40%) unsupported and 13 (5%) contradicted. A1 or A2 marked 77 claims as missing from the key.
+A1 and A2 gave the same label to 61.1% of the 247 claims, with Cohen's $kappa = 0.31$, which is _fair_ on the Landis and Koch scale @landis1977kappa. On the binary question that $U$ uses, supported or not, they agreed on 66.4% ($kappa = 0.33$). A3 tagged the 96 disagreements. In 5 of them all three labels differed, so those claims have no final label. The remaining 242 claims are 55% supported, 40% unsupported and 5% contradicted.
 
 == NLI against human labels (RQ1)
 @tab:nli compares both methods with the final human labels.
@@ -17,12 +33,9 @@ A1 and A2 gave the same label to 61.1% of the 247 claims, with Cohen's $kappa = 
     stroke: 0.4pt,
     table.header([*Method*], [*Acc.*], [*Kappa*], [*Bin. kappa*], [*False unsup.*]),
     [NLI, $tau = 0.5$], [.459], [.182], [.359], [.432],
-    [NLI, $tau = 0.3$], [.471], [.189], [.363], [.394],
     [NLI, $tau = 0.1$], [.517], [.209], [.375], [.280],
-    [NLI, $tau = 0.05$], [.496], [.146], [.284], [.265],
     [NLI, $tau = 0.1$, no "does not" rule], [.558], [.238], [.385], [.220],
     [TF-IDF (threshold 0.1)], [.612], [.293], [.301], [.515],
-    [Always "supported"], [.545], [.000], [.000], [.000],
     [Random forest (post hoc)], [.710], [.504], [.588], [.204],
     table.hline(stroke: 0.4pt),
     [A1 vs. A2 (247 claims)], [.611], [.311], [.334], [—],
@@ -30,13 +43,11 @@ A1 and A2 gave the same label to 61.1% of the 247 claims, with Cohen's $kappa = 
   caption: [Agreement with the final human labels on 242 claims.],
 ) <tab:nli>
 
-*Agreement.* NLI agreed only weakly with the annotators. Its best threshold, $tau = 0.1$, reached $kappa = 0.21$, and its three-class accuracy (.517) was below that of always answering "supported" (.545). It did better on the binary question ($kappa = 0.38$, accuracy .690).
+*RQ1.* NLI agreed only weakly with the annotators: at its best threshold, $tau = 0.1$, $kappa$ was 0.21, below TF-IDF (0.29), which rejects our hypothesis. On the binary question the order reverses (0.38 against 0.30); TF-IDF rejected 52% of the claims humans supported, against 28% for NLI.
 
-*Against the baseline.* On the three-class $kappa$ that we selected on, NLI did not beat TF-IDF (0.21 against 0.29), which rejects our hypothesis. The order reverses on the binary question (0.38 against 0.30). TF-IDF never predicts "contradicted", and it rejected 52% of the claims that humans supported, against 28% for NLI.
+*Error analysis.* The largest error is "contradicted". NLI gave this label to 64 claims, while humans did so for 13, and only 4 overlap ($F_1 = 0.10$). One cause is the "does not" statements: "it is being called in main with print highest" was labeled contradicted by NLI and supported by humans. Turning the rule off raised $kappa$ from 0.21 to 0.24. NLI also misses loose paraphrases: P01's "it loops to the array and finds the highest score" reached $p_"entail" = 0.02$.
 
-*Error analysis.* The largest error is "contradicted". NLI gave this label to 64 claims, while humans did so for 13, and only 4 overlap ($F_1 = 0.10$). One cause is the "does not" statements: "it is being called in main with print highest" was labeled contradicted by NLI and supported by humans. Turning the rule off raised $kappa$ from 0.21 to 0.24. NLI also misses loose paraphrases (@fig:nli-example).
-
-*Learned combination (post hoc).* The random forest reached $kappa = 0.50$ on three labels and 0.59 on supported or not (range over seeds 0.57 to 0.62), which is _moderate_ agreement. Its Unsupported Level per clip correlated $r = 0.91$ with the human one, against 0.55 for the NLI rule, and it kept the human direction: mean $U$ of .27 on the easy program and .33 on the hard one. Without the NLI scores it reached 0.52 and with only them 0.30, so NLI adds a modest amount. Removing claim length, which partly reflects how Whisper and the splitter cut sentences, left $kappa$ at 0.60. Held out by program instead of by person, the forest reached 0.47 (0.44 to 0.51): above the NLI rule on the hard and backup programs, slightly below it on the easy one (0.35 against 0.40). It beats A1 against A2 only because it learns the final labels, which include the tie-breaks.
+*Learned combination (post hoc).* The random forest reached $kappa = 0.50$ on three labels and 0.59 on supported or not (range over seeds 0.57 to 0.62), which is _moderate_ agreement. Its Unsupported Level per clip correlated $r = 0.91$ with the human one, against 0.55 for the NLI rule. Without the NLI scores it reached 0.52, so NLI adds a modest amount. Without claim length it stayed at 0.60. Held out by program instead of by person, it reached 0.47, still above the NLI rule. It beats A1 against A2 only because it learns the final labels, which include the tie-breaks.
 
 == Voice branch: Confidence (RQ2)
 The 10 voice clips gave 197 segments of about 10 s.
@@ -60,23 +71,40 @@ The 10 voice clips gave 197 segments of about 10 s.
     align: center,
     stroke: 0.4pt,
     table.header([*Clip*], [*Program*], [$U$ *human*], [$U$ *NLI*], [$U$ *forest*], [$C$], [$B$]),
-    [P01_r1], [Easy], [-], [-], [-], [.523], [—],
-    [P01_r2], [Hard], [-], [-], [-], [.441], [—],
-    [P02_r2], [Hard backup], [-], [-], [-], [.413], [—],
-    [P02_r3], [Easy], [-], [-], [-], [.535], [—],
-    [P03_r2], [Easy], [-], [-], [-], [.363], [—],
-    [P03_r3], [Hard backup], [-], [-], [-], [.470], [—],
-    [P04_r1], [Easy], [-], [-], [-], [.621], [—],
-    [P04_r2], [Hard], [-], [-], [-], [.425], [—],
-    [P05_r1], [Easy], [-], [-], [-], [.538], [—],
-    [P05_r2], [Hard], [-], [-], [-], [.446], [—],
+    [P01_r1], [Easy], [.33], [.78], [.22], [.523], [.12],
+    [P01_r2], [Hard], [.63], [.56], [.50], [.441], [.22],
+    [P02_r2], [Hard backup], [.73], [.54], [.68], [.413], [.28],
+    [P02_r3], [Easy], [.34], [.66], [.56], [.535], [.30],
+    [P03_r2], [Easy], [.00], [.33], [.00], [.363], [.00],
+    [P03_r3], [Hard backup], [.58], [.55], [.68], [.470], [.32],
+    [P04_r1], [Easy], [.44], [.44], [.56], [.621], [.35],
+    [P04_r2], [Hard], [.42], [.17], [.42], [.425], [.18],
+    [P05_r1], [Easy], [.00], [.09], [.00], [.538], [.00],
+    [P05_r2], [Hard], [.38], [.24], [.19], [.446], [.08],
   ),
-  caption: [Per-clip scores. $U$ NLI uses the rule at $tau = 0.1$ on all 247 claims; $U$ human and $U$ forest use the 242 claims with a final label. $B = C times U$ forest. $C$ is the held-out voice Confidence; P02\_r1 and P03\_r1 have no voice clip. #todo[$B$ once $U$ forest is final.]],
+  caption: [Per-clip scores. $U$ NLI uses the rule at $tau = 0.1$ on all 247 claims; $U$ human and $U$ forest use the 242 claims with a final label. $C$ is the held-out voice Confidence. For P02 and P03 the hard backup is the hard answer; their main hard clips are not shown. $B = C times U$ forest.],
 ) <tab:scores>
 
-By the human labels, $U$ was higher on the hard program than on the easy one for three participants (P01, P02, P05), equal for one (P03) and slightly lower for one (P04). The mean over clips rose from .22 on the easy program to .40 on the hard one. NLI showed the opposite: its $U$ was lower on the hard program for four of the five participants, with means of .46 (easy) and .27 (hard). The forest's $U$ rose on the hard program for two participants (P01, P05), stayed equal for P03 and fell for P02 and P04, so its higher mean on the hard program rests on two participants. The two clips on the hard backup program had high $U$ by all three measures.
+By the human labels, $U$ rose on the hard program for four participants, with means of .22 (easy) and .55 (hard). The NLI rule did not reproduce this (.46 against .41, higher for two of five); the forest did (.27 against .49, four of five).
 
-$C$ was lower on the hard program for four of the five participants (all but P03), with means of .52 (easy) and .44 (hard). By the human labels $U$ rose while $C$ fell, so the two parts of $B$ pull in opposite directions. #todo[Report the direction of $B$ for all five participants once $U$ forest is final.]
+$C$ was lower on the hard program for four of the five participants (all but P03), with means of .52 (easy) and .44 (hard). By the human labels $U$ rose while $C$ fell, so the two parts of $B$ pull in opposite directions.
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: center,
+    stroke: 0.4pt,
+    table.header([*Score*], [*Higher on hard*], [*AUC*]),
+    [Audio only: $C$], [1 of 5], [.20],
+    [Text only: $U$ forest], [4 of 5], [.72],
+    [Fused: $B$], [3 of 5], [.60],
+    [Text only: $U$ human], [4 of 5], [.92],
+    [Fused with $U$ human], [4 of 5], [.68],
+  ),
+  caption: [Fusion ablation: how many participants score higher on the hard clip, and the AUC for hard against easy clips (0.5 is chance).],
+) <tab:ablation>
+
+*RQ3.* $B$ rose on the hard program for three of five participants (mean .15 to .22), and for four with the human $U$ (.13 to .24). P03's hard clip shows the pattern we set out to detect: confident speech (.47) with mostly unsupported claims ($U = .68$), $B = .32$. Scored alone (@tab:ablation), Confidence points the other way (AUC .20), so the fused score falls below text alone (.60 against .72). With our own clips and the main hard program for everyone, $B$ rose for only two of five.
 
 == Self-ratings after each answer (post hoc)
 #figure(
@@ -100,5 +128,5 @@ $C$ was lower on the hard program for four of the five participants (all but P03
 
 *Self-rated confidence and $C$.* Over the 10 clips, $C$ rose with self-rated confidence ($r = 0.36$) and fell with self-rated difficulty ($r = -0.49$), mostly because both differ between rounds. The sizes of the drops did not match: P01 and P05 lost the most self-rated confidence (3.0 and 3.5 points), but their $C$ fell by only .08 and .09, while P04's fell by .20 after a 1-point drop. P03 was the only participant who found the hard specification easy, and the only one whose hard answer scored higher.
 
-*Reading the Bullshit Score.* By the human labels, P01 and P05 made more unsupported claims on the hard program, and they knew it: both rated their hard explanation a 1. Their unsupported claims look like aware guesses, not honest mistakes. #todo[Add $B$ per clip to this reading once $U$ forest is final.]
+*Reading the Bullshit Score.* By the human labels, P01 and P05 made more unsupported claims on the hard program, and they knew it: both rated their hard explanation a 1. Their unsupported claims look like aware guesses, not honest mistakes. Their $B$ rose on the hard program (.12 to .22 and 0 to .08). P03 is the opposite case: $B = .32$ on the hard clip, while they rated their understanding 5. Their unsupported claims look like an honest overestimate, not a bluff.
 
