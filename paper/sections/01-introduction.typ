@@ -9,14 +9,15 @@ Existing work detects deception from voice or text @levitan2018 @mansbach2021, o
 
 We ask three research questions:
 
-+ *RQ1.* How well does a pretrained NLI model agree with human annotators when it labels spoken claims about code as supported, unsupported or contradicted by an answer key?
-+ *RQ2.* Does the NLI model agree with the annotators better than a simple word-overlap (TF-IDF) baseline?
++ *RQ1.* How well does a pretrained NLI model agree with human annotators when it labels spoken claims about code as supported, unsupported or contradicted by an answer key, and does it agree better than a simple word-overlap (TF-IDF) baseline?
++ *RQ2.* Can a voice-only model, trained on other participants, tell a participant's easy answer from their hard one?
 + *RQ3.* Is the Bullshit Score higher when participants explain a hard program than when they explain an easy one?
 
-For RQ2 we expect NLI to beat TF-IDF, because word overlap cannot tell "it sorts the array" from "it does not sort the array". For RQ3 we expect a higher Unsupported Level on hard programs, since participants were not allowed to admit that they did not know.
+For RQ1 we expect NLI to beat TF-IDF, because word overlap cannot tell "it sorts the array" from "it does not sort the array". For RQ2 we expect more and longer pauses on hard programs, because participants need time to work out code they do not understand. For RQ3 we expect a higher Unsupported Level on hard programs, since participants were not allowed to admit that they did not know.
 
 Our contributions are:
 - a two-branch, late-fusion design that separates _how_ something is said from _what_ is said;
 - a claim-checking pipeline that turns a spoken explanation into claims and checks each one against a hand-written answer key;
 - a small recorded study with 5 participants, 12 answers and 247 claims, each claim tagged by two annotators with a third as tie-breaker;
-- an evaluation of NLI against human tags and a TF-IDF baseline, including where NLI fails on disfluent speech.
+- an evaluation of NLI against human tags and a TF-IDF baseline, including where NLI fails on disfluent speech;
+- a voice-only Confidence model tested on unseen participants and compared with their self-ratings.
