@@ -99,7 +99,7 @@ $C$ was lower on the hard program for four of the five participants (all but P03
     [Text only: $U$ forest], [4 of 5], [.72],
     [Fused: $B$], [3 of 5], [.60],
     [Text only: $U$ human], [4 of 5], [.92],
-    [Fused with $U$ human], [4 of 5], [.68],
+    [Fused with $U$ human], [4 of 5], [.72],
   ),
   caption: [Fusion ablation: how many participants score higher on the hard clip, and the AUC for hard against easy clips (0.5 is chance).],
 ) <tab:ablation>
