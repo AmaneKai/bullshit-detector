@@ -1,0 +1,54 @@
+[
+  {
+    "entailment_threshold": 0.5,
+    "n_claims": 242.0,
+    "accuracy": 0.45867768595041325,
+    "kappa": 0.18190498309721037,
+    "f1_supported": 0.6550218340611353,
+    "f1_unsupported": 0.3924050632911392,
+    "f1_contradicted": 0.10309278350515463,
+    "binary_accuracy": 0.6735537190082644,
+    "binary_kappa": 0.3586715867158672,
+    "false_unsupported_rate": 0.43181818181818177,
+    "false_supported_rate": 0.2
+  },
+  {
+    "entailment_threshold": 0.3,
+    "n_claims": 242.0,
+    "accuracy": 0.47107438016528924,
+    "kappa": 0.18877016551435155,
+    "f1_supported": 0.6722689075630253,
+    "f1_unsupported": 0.3815789473684211,
+    "f1_contradicted": 0.10638297872340426,
+    "binary_accuracy": 0.6776859504132231,
+    "binary_kappa": 0.36255572065378905,
+    "false_unsupported_rate": 0.3939393939393939,
+    "false_supported_rate": 0.23636363636363636
+  },
+  {
+    "entailment_threshold": 0.1,
+    "n_claims": 242.0,
+    "accuracy": 0.5165289256198347,
+    "kappa": 0.20934908268409147,
+    "f1_supported": 0.7169811320754716,
+    "f1_unsupported": 0.36619718309859156,
+    "f1_contradicted": 0.1038961038961039,
+    "binary_accuracy": 0.6900826446280992,
+    "binary_kappa": 0.3745261561789234,
+    "false_unsupported_rate": 0.2803030303030303,
+    "false_supported_rate": 0.34545454545454546
+  },
+  {
+    "entailment_threshold": 0.05,
+    "n_claims": 242.0,
+    "accuracy": 0.49586776859504134,
+    "kappa": 0.14584116881238252,
+    "f1_supported": 0.6953405017921147,
+    "f1_unsupported": 0.32116788321167883,
+    "f1_contradicted": 0.029411764705882353,
+    "binary_accuracy": 0.6487603305785123,
+    "binary_kappa": 0.28352490421455934,
+    "false_unsupported_rate": 0.26515151515151514,
+    "false_supported_rate": 0.45454545454545453
+  }
+]

@@ -1,0 +1,3 @@
+model,segment_auc,clip_mae,easy_above_hard
+audio team ridge (all features),0.6505842878630106,0.4568783660027883,4
+nested choice,0.6593775309499017,0.4625258903902977,5

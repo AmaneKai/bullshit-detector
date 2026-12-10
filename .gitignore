@@ -7,3 +7,6 @@ data/*
 !data/README.md
 models/
 experiments/*/outputs/
+
+# Audio team notebook folder: holds participant audio, never commit
+audiosys/
