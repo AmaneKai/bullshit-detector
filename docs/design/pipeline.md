@@ -155,7 +155,7 @@ The command writes two files to `data/interim/`.
 | `windows.csv` | One row per 1-second window: `clip_id`, `window_idx`, `t_start`, arousal, dominance, valence. |
 | `clip_features_raw.csv` | One row per clip: acoustic features and the mean and standard deviation of each emotion value. |
 
-`clip_features_raw.csv` is not normalized. Normalization by speaker is not built yet.
+`clip_features_raw.csv` is not normalized. Team V's notebook z-scores features within each participant.
 A window shorter than 1 second at the end of a clip stays in `windows.csv` when it lasts at least 0.5 seconds.
 
 Acoustic features per clip:
@@ -181,3 +181,39 @@ One loud spike can therefore raise the pause counts of a whole clip.
 The emotion model runs on the best device found: CUDA, then MPS, then the CPU.
 Set `UC_DEVICE=cpu` to force the CPU.
 Batches of 8 windows run about 3.7 times faster than one window at a time on an Apple GPU, with the same scores.
+
+## Analyses after the human tags
+
+The team added these analyses after it saw the NLI results. The paper reports them as post hoc.
+
+### Learned combination
+
+`experiments/2026-12-10-learned-combination/learned_combination.py` trains a random forest per held-out participant.
+It never loads the NLI model. It reads the cached scores in `data/interim/nli_scores.json`.
+Each claim gets seven inputs.
+
+| Input | Meaning |
+|---|---|
+| `entail_max`, `entail_mean` | Highest and mean entailment over the key facts |
+| `contra_max`, `neutral_max` | Highest contradiction and neutral score over the key facts |
+| `not_in_code_contra` | Highest contradiction against a "does not" line |
+| `tfidf` | Cosine similarity to the closest key fact |
+| `words` | Claim length in words |
+
+The script repeats training with 10 seeds and reports the mean kappa.
+It also holds out programs instead of participants, and drops claim length, to test robustness.
+Seed 0 gives the Unsupported Level per clip that fusion uses.
+
+### Confidence from Team V
+
+Team V cut its own clips of the same answers and ran its notebook on them.
+For P02 and P03, the hard backup counts as the hard answer, as decision 0002 allows.
+Its features are computed with Praat through Parselmouth, not with `uc-voice analyze`.
+The team matched each Team V clip to its place in the session recording to assign the `clip_id`.
+
+### Fusion
+
+`experiments/2026-12-10-fusion/fuse.py` joins Confidence and the Unsupported Level with `uc_core.scoring.compute_scores`.
+It writes `scores.csv` with one row per clip.
+It also writes `ablation.csv`, which scores audio only, text only and fused against the hard label.
+`voice_nested.py` checks other voice models, chosen by nested leave-one-participant-out.

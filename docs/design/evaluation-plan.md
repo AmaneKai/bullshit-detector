@@ -21,9 +21,9 @@ Each model ships with its baseline in the same package.
 ## Validation
 
 1. Voice: leave-one-participant-out cross-validation. Each fold holds out all clips of one participant.
-2. Voice: compare results with and without normalization by round 1 statistics.
+2. Voice: normalize features within each participant, without labels.
 3. Language: sweep the entailment threshold on claims with human tags.
-4. Study: compare round 1 against round 2 for each participant.
+4. Study: compare the easy and the hard program for each participant.
 
 ## What counts as success
 
@@ -31,7 +31,7 @@ The team defines the thresholds before the final evaluation. Provisional criteri
 
 1. The voice model beats the mean baseline on MAE in leave-one-participant-out.
 2. NLI agrees with human tags better than the baseline does. If not, the baseline replaces NLI.
-3. Round 2 scores exceed round 1 scores for most participants.
+3. Hard-program scores exceed easy-program scores for most participants.
 
 With 4 to 5 participants, the team reports effects as evidence. It does not claim significance.
 
@@ -46,7 +46,17 @@ With 4 to 5 participants, the team reports effects as evidence. It does not clai
 
 ## Findings
 
-No experiment has run on participant data yet.
+`notebooks/results.ipynb` shows every result below. Run it with `uv run jupyter lab`.
+
+### Final evaluation on participant data (E6)
+
+1. Annotators A1 and A2 agreed on 61% of 247 claims (kappa 0.31, fair). A3 settled 91 disagreements.
+2. NLI at threshold 0.1 reached kappa 0.38 on supported against not supported. TF-IDF reached 0.30.
+3. A random forest on NLI and TF-IDF scores reached kappa 0.59, held out by participant.
+4. The team built the random forest after seeing the NLI results. The paper reports it as post hoc.
+5. Voice Confidence was lower on the hard program for 4 of 5 participants.
+6. The Bullshit Score rose on the hard program for 3 of 5 participants.
+7. For P02 and P03 the hard backup counts as the hard answer, as decision 0002 allows.
 
 ### NLI checkpoint comparison on invented claims
 

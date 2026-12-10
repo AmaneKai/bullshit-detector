@@ -1,10 +1,3 @@
-"""Post hoc: learn claim labels from NLI and TF-IDF scores, one participant held out at a time.
-
-Run from the repo root after `uc-language nli`:
-    uv run python experiments/2026-12-10-learned-combination/learned_combination.py
-Uses only cached NLI scores; it never loads the NLI model.
-"""
-
 from pathlib import Path
 
 import numpy as np
@@ -63,7 +56,6 @@ def held_out(x: pd.DataFrame, y: np.ndarray, groups: np.ndarray, seed: int) -> n
 
 
 def robustness(x: pd.DataFrame, supported: np.ndarray, people: np.ndarray, programs: np.ndarray):
-    """Binary kappa when length is left out, and when programs instead of people are held out."""
     without_length = [column for column in x.columns if column != "words"]
     rows = []
     for split, groups in (("person", people), ("program", programs)):

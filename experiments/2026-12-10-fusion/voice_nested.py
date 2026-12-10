@@ -1,10 +1,3 @@
-"""Post hoc: can a different voice model beat the audio team's ridge without peeking?
-
-Nested leave-one-participant-out on the audio team's segment features: for each held-out
-participant, the model and feature set are chosen by an inner leave-one-out over the other
-four only. Run from the repo root after the voice notebook has written its reports.
-"""
-
 import itertools
 import warnings
 from pathlib import Path

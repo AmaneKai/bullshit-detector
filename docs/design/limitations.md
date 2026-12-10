@@ -18,7 +18,7 @@ as entailed, neutral or contradicted. Code explanations are far from its trainin
 
 ## Speaker dependence
 
-Voice features differ between speakers. The team normalizes by round 1 statistics. Round 1 may not represent a neutral baseline.
+Voice features differ between speakers. The voice team z-scores each feature within each participant. This removes voice differences without labels, but makes Confidence relative to the speaker.
 
 ## Rater subjectivity
 

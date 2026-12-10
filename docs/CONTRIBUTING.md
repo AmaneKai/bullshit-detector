@@ -24,6 +24,7 @@ Both teams review `uc_core`.
 3. Run `uv sync --all-packages`.
 4. Run `uv run pytest` and `uv run ruff check`.
 5. Read `data/README.md` to see where data goes. Models download to `models/`.
+6. Run `uv run jupyter lab` and open `notebooks/results.ipynb` to see every result.
 
 Models download on first use. Allow time and disk space for the first run of each command.
 
@@ -56,7 +57,13 @@ Warning: keep recordings, transcripts and clips out of git. Git already ignores 
     When new clips arrive, run steps 11 to 14 again. Step 11 skips claims that already sit in a sheet and writes `tags_<ID>_2.csv`, `_3` and so on.
 15. Run `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
     It writes `sweep.csv` (NLI against the humans), `sweep_without_not_in_code.csv` (the same sweep with the "does not" rule off), `baseline_tfidf.csv` (TF-IDF against the humans) and `unsupported.csv`.
-    `unsupported.csv` holds the Unsupported Level per clip at the threshold with the highest kappa. Give it to Team V.
+    `unsupported.csv` holds the Unsupported Level per clip at the threshold with the highest kappa.
+16. Run `uv run python experiments/2026-12-10-learned-combination/learned_combination.py`.
+    It trains the post hoc random forest and writes the Unsupported Level per clip to `unsupported_forest.csv`.
+17. Save Team V's held-out Confidence as `data/interim/confidence.csv`. Team V runs its notebook on its own clips.
+    `data/interim/clips_audioteam.csv` maps each Team V clip to our `clip_id`.
+18. Run `uv run python experiments/2026-12-10-fusion/fuse.py`. It writes `scores.csv` and `ablation.csv`.
+19. Open `notebooks/results.ipynb` and choose Run All. Every table and figure of the paper appears.
 
 A round is the order of an answer within a session (see `docs/decisions/0002-round-meaning.md`).
 A participant ID looks like `P03`. Never use a name.
@@ -114,6 +121,7 @@ Write `type: short message`. The types are `feat`, `fix`, `docs`, `test`, `chore
 1. Write a config in `configs/`, for example `configs/nli-threshold-sweep.yaml`.
 2. Run the stage with `--config` and an `--out` folder, for example `uv run uc-language nli --config configs/nli-threshold-sweep.yaml --out experiments/<date>-nli-threshold-sweep`.
 3. Commit the config and the small metrics files. Git ignores large outputs.
+   A post hoc analysis without a CLI command may live as one script in its run folder.
 4. Write the findings in `docs/design/evaluation-plan.md`.
 
 Never edit a finished run folder. Change the config to change the experiment.

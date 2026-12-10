@@ -1,6 +1,6 @@
 # Study protocol
 
-The study records 4 to 5 participants in two rounds each. Researchers record audio only.
+The study recorded 5 participants over Zoom. Each participant explained an easy and a hard program.
 
 ## Participants
 
@@ -10,11 +10,19 @@ The study records 4 to 5 participants in two rounds each. Researchers record aud
 
 ## Rounds and tasks
 
-1. Round 1: the participant writes a program, then explains it aloud.
-2. Round 2: the participant explains one shared unfamiliar program aloud.
+1. Each participant reads a team-written C program, then explains it aloud.
+2. The participant explains the easy program and the hard program. The order alternates between participants.
+3. The facilitator gives a backup program in two cases. Decision 0002 lists them.
 
-In round 2 the participant may not say "I don't know". The participant must give an answer.
-The round 2 program is an open decision (see `docs/decisions/`).
+A round is the order of an answer within a session. Difficulty comes from the program, not the round.
+On every program the participant may not say "I don't know". The participant must give an answer.
+
+| `program_id` | Difficulty |
+|---|---|
+| `p1-highest-score` | Easy |
+| `p6-two-paths` | Hard |
+| `p3-reverse-array` | Easy backup |
+| `p4-hello-world` | Hard backup |
 
 ## Consent
 
@@ -26,9 +34,9 @@ The consent wording below is a draft. The team must review it before the first s
 
 ## Debrief
 
-The debrief text below is a draft. The researcher reads it after round 2.
+The researcher reads the debrief text below after the last answer.
 
-> Round 2 asked you to explain code you did not know. We did this to study how people sound when they bluff.
+> The hard program asked you to explain code you may not have understood. We did this to study how people sound when they bluff.
 > The study does not judge you. The score is evidence about an answer, not about your honesty.
 > You may ask us to remove your recording today or later.
 
@@ -40,6 +48,6 @@ The debrief text below is a draft. The researcher reads it after round 2.
 
 ## Risks
 
-1. A participant may feel stress in round 2. The researcher explains the task before it starts and debriefs after it.
+1. A participant may feel stress on the hard program. The researcher explains the task before it starts and debriefs after it.
 2. A recording may identify a participant. The team stores recordings only under IDs.
 3. A score may be read as a verdict. The team reports it as evidence only.

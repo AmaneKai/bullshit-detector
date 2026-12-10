@@ -18,6 +18,8 @@ dev = [
     "uc-core",
     "uc-voice",
     "uc-language",
+    "jupyterlab>=4.6.7",
+    "matplotlib>=3.11.2",
 ]
 
 [tool.uv.sources]

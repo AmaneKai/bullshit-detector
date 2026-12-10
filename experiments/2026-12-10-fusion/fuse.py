@@ -1,14 +1,3 @@
-"""Late fusion: Bullshit Score = Confidence x Unsupported Level, per clip.
-
-Run from the repo root after learned_combination.py. Confidence files, all held-out
-predictions from the voice team's notebook:
-- data/interim/confidence.csv: main, the voice team's own clips. Hard is the hard
-  backup for P02 and P03, who got it because they handled the main hard program well.
-- data/interim/confidence_ourclips.csv: our clips, main hard program.
-- data/interim/confidence_hardest.csv: our clips, hard backup for P02 and P03.
-    uv run python experiments/2026-12-10-fusion/fuse.py
-"""
-
 from pathlib import Path
 
 import pandas as pd
@@ -50,7 +39,6 @@ def main() -> None:
 
 
 def ablation() -> None:
-    """Audio only, text only and fused: which scores rank the hard clip above the easy one."""
     forest = pd.read_csv("experiments/2026-12-10-learned-combination/unsupported_forest.csv")
     rows = []
     for analysis, path in (

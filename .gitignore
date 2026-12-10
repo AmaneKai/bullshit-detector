@@ -10,3 +10,4 @@ experiments/*/outputs/
 
 # Audio team notebook folder: holds participant audio, never commit
 audiosys/
+.ipynb_checkpoints/

@@ -21,10 +21,8 @@ A participant explains code aloud. The system scores each clip with two numbers.
 
 The score is evidence of a possible bluff. It is not proof of intent.
 
-The study has 4 to 5 participants and two rounds each. Researchers record audio only.
-
-1. Round 1: the participant writes a program and explains it.
-2. Round 2: the participant explains one shared unfamiliar program. The participant may not say "I don't know".
+The study has 5 participants. Each participant explains an easy and a hard C program aloud.
+The participant may not say "I don't know". `docs/design/study-protocol.md` gives the details.
 
 ## Vocabulary
 
@@ -56,6 +54,8 @@ Models download on first use. The repository stores no models and no data.
 | `packages/uc_language` | Language branch (Team L) |
 | `configs/` | One YAML file per experiment |
 | `experiments/` | One folder per run. Git tracks config and metrics only |
+| `notebooks/` | `results.ipynb` shows every result. `study.py` holds its helper functions |
+| `audiosys/` | Team V notebook and clips. Not in git, because it holds participant audio |
 | `data/`, `models/` | Not in git |
 | `docs/design/` | Pipeline, protocol, annotation guide, evaluation plan, limitations |
 | `docs/decisions/` | One file per decision |
