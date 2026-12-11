@@ -421,7 +421,7 @@ These are personal data from the participants. Git ignores `data/` (except the p
 
 **Consent.** Participants joined through a sign-up form with a data privacy notice and confirmed consent to recording at the start of each session. Recordings stay in a restricted team folder.
 
-**Rerunning.** Because the data is private, `analysis/results.ipynb` cannot be rerun from this repository. Its saved outputs show every result. The voice notebook is shared with its outputs cleared for the same reason.
+**Rerunning.** Because the data is private, `analysis/results.ipynb` cannot be rerun from this repository. Its saved outputs show every result. The voice notebook also keeps its outputs, so its tables and figures can be read without rerunning it.
 
 The repository holds no API keys, passwords or tokens.
 
