@@ -1,0 +1,13 @@
+program_id: p1-highest-score
+facts:
+- The program uses a function called printHighest that takes an array of scores and its size.
+- The main function calls printHighest on two arrays, one with six scores and one with three scores.
+- It starts by treating the first score as the highest score.
+- The loop starts at index 1, because index 0 is already the highest so far.
+- It replaces the highest score and its index only when a score is strictly bigger.
+- Because it needs a strictly bigger score, a tie keeps the earlier index.
+- It prints the highest score and the index where it first appears.
+- For the first array it prints 91 at index 3. For the second array it prints 50 at index 0.
+not_in_code:
+- It does not sort the array.
+- It does not use recursion.

@@ -5,6 +5,15 @@ __pycache__/
 .ruff_cache/
 data/*
 !data/README.md
+# Team-made study materials: answer keys, C programs, tagging guide
+!data/keys/
+!data/code/
+!data/labels/
+data/labels/*
+!data/labels/tagging/
+data/labels/tagging/*
+!data/labels/tagging/HOW-TO-TAG.md
+!data/labels/tagging/keys.md
 models/
 experiments/*/outputs/
 
@@ -17,3 +26,4 @@ language/clipped/*
 !language/clipped/.gitkeep
 voice/clipped/*
 !voice/clipped/.gitkeep
+.DS_Store

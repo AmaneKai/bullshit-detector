@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+type: software
+title: "Detecting Unsupported Confidence in Spoken Code Presentations: A Late-Fusion Voice and Language Approach"
+abstract: >-
+  Code, study materials and results of a small speech study. A voice branch
+  estimates Confidence, a language branch estimates the Unsupported Level of
+  the claims with NLI, and late fusion multiplies them into a Bullshit Score.
+authors:
+  - family-names: Agraviador
+    given-names: Nash Radley
+    affiliation: De La Salle University
+  - family-names: Tiu
+    given-names: Avram Nathaniel
+    affiliation: De La Salle University
+  - family-names: Ranara
+    given-names: Ramil Carlos
+    affiliation: De La Salle University
+  - family-names: Calupig
+    given-names: Evan Riley
+    affiliation: De La Salle University
+  - family-names: Tacubao
+    given-names: Jan Aviel
+    affiliation: De La Salle University
+repository-code: "https://github.com/AmaneKai/bullshit-detector"
+version: 0.1.0
+date-released: "2026-12-11"
+keywords:
+  - unsupported confidence
+  - natural language inference
+  - speech
+  - late fusion
+  - empathic computing
